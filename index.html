@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0B5D54">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="현장사진">
+  <title>현장 작업 사진 보고</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 14px; background: #f1f5f9; color: #1e293b; }
+    .container { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    h2 { margin: 0 0 6px; font-size: 20px; color: #0f172a; }
+    .sub { font-size: 13px; color: #64748b; margin-bottom: 18px; }
+    .field { margin-bottom: 18px; position: relative; }
+    .field-label { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 14px; margin-bottom: 8px; color: #334155; }
+    .req { color: #ef4444; }
+
+    /* 안내 배너 */
+    .notice { display: none; position: relative; margin-bottom: 14px; padding: 12px 36px 12px 12px; border-radius: 10px; font-size: 13px; line-height: 1.55; }
+    .notice.warn { background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; }
+    .notice.ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+    .notice-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: none; background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
+    .notice-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .notice-btn { padding: 8px 12px; border: none; border-radius: 8px; background: #ea580c; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .notice-btn.light { background: #fff; color: #9a3412; border: 1px solid #fdba74; }
+
+    /* 접속 코드 화면 */
+    .gate { display: none; text-align: center; padding: 10px 4px; }
+    .gate h2 { margin-bottom: 8px; }
+    .gate p { font-size: 14px; color: #475569; line-height: 1.6; margin: 0 0 16px; }
+    .gate input {
+      width: 100%; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 17px; text-align: center; letter-spacing: 1px; outline: none; margin-bottom: 10px;
+    }
+    .gate input:focus { border-color: #2563eb; }
+    .gate-error { min-height: 20px; font-size: 13px; color: #dc2626; font-weight: 600; margin-bottom: 8px; }
+    .loading-box { text-align: center; padding: 40px 10px; color: #64748b; font-size: 14px; }
+    .code-reset-link { display: block; margin: 18px auto 0; background: none; border: none; color: #94a3b8; font-size: 12px; text-decoration: underline; cursor: pointer; }
+
+    /* 1. 작업자 선택 */
+    .custom-select-btn {
+      width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      font-size: 15px; background: #fff; color: #64748b;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; user-select: none;
+    }
+    .custom-select-btn.open { border-color: #2563eb; }
+    .custom-select-btn.has-value { border-color: #2563eb; color: #0f172a; font-weight: 700; }
+    .select-arrow { font-size: 12px; color: #64748b; transition: transform 0.15s; }
+    .custom-select-btn.open .select-arrow { transform: rotate(180deg); }
+    .custom-select-list {
+      display: none; margin-top: 6px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      background: #fff; max-height: 220px; overflow-y: auto;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .worker-item { padding: 12px 14px; font-size: 15px; color: #1e293b; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+    .worker-item:last-child { border-bottom: none; }
+    .worker-item:active { background: #eff6ff; color: #1d4ed8; }
+    .worker-item.selected { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+
+    /* 2. 현장명 검색·선택 */
+    .site-input-wrap { position: relative; display: flex; align-items: center; }
+    .site-search-input {
+      width: 100%; padding: 12px 40px 12px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 10px; font-size: 15px; background: #fff; outline: none;
+    }
+    .site-search-input:focus { border-color: #2563eb; }
+    .site-search-input.has-value { border-color: #059669; background: #f0fdf4; font-weight: 700; color: #065f46; }
+    .site-clear-btn {
+      position: absolute; right: 8px; width: 28px; height: 28px; border: none;
+      border-radius: 50%; background: #e2e8f0; color: #475569; font-size: 14px;
+      font-weight: 700; cursor: pointer; display: none; align-items: center; justify-content: center;
+    }
+    .site-list {
+      display: none; margin-top: 6px; border: 1.5px solid #cbd5e1; border-radius: 10px;
+      background: #fff; max-height: 230px; overflow-y: auto;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    }
+    .site-item { padding: 12px 14px; font-size: 14px; color: #1e293b; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+    .site-item:last-child { border-bottom: none; }
+    .site-item:active { background: #eff6ff; color: #1d4ed8; }
+    .site-item.selected { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+    .site-empty { padding: 14px; font-size: 13px; color: #94a3b8; text-align: center; }
+
+    /* 3. 사진 버튼 */
+    .btn-group { display: flex; flex-direction: column; gap: 10px; }
+    .cam-start-btn {
+      display: block; width: 100%; padding: 15px; text-align: center;
+      background: #059669; color: #fff; border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.2);
+    }
+    .file-btn {
+      display: block; width: 100%; padding: 13px; text-align: center;
+      background: #eff6ff; border: 1.5px dashed #3b82f6; border-radius: 10px;
+      color: #1d4ed8; font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .gallery-status { display: none; margin-top: 8px; font-size: 13px; font-weight: 600; color: #2563eb; text-align: center; }
+    .locked .cam-start-btn, .locked .file-btn, .locked .thumb-del, .locked .clear-btn { opacity: 0.45; pointer-events: none; }
+
+    /* 보관 사진 미리보기 */
+    .preview-box { display: none; margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; }
+    .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: #059669; }
+    .clear-btn { padding: 4px 10px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .thumb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 210px; overflow-y: auto; }
+    .thumb-item { position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; border: 1px solid #e2e8f0; background: #e2e8f0; }
+    .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-item.done::after {
+      content: '✓'; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #059669; color: #fff; font-size: 12px; line-height: 18px; text-align: center; font-weight: 700;
+    }
+    .thumb-del {
+      position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+      background: rgba(15, 23, 42, 0.78); color: #fff; border: none; border-radius: 50%;
+      font-size: 13px; line-height: 22px; text-align: center; cursor: pointer; padding: 0;
+    }
+
+    /* 4. 특이사항 */
+    textarea { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; background: #fff; outline: none; resize: vertical; }
+    textarea:focus { border-color: #2563eb; }
+
+    .submit-btn { width: 100%; padding: 16px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .submit-btn.resume { background: #ea580c; }
+
+    .progress-wrap { display: none; margin-top: 16px; background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .bar-bg { width: 100%; height: 12px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .bar-fill { width: 0%; height: 100%; background: #2563eb; transition: width 0.2s; }
+    .status-text { font-size: 13px; font-weight: 600; color: #334155; text-align: center; }
+
+    .done-box { display: none; text-align: center; padding: 24px 10px; }
+    .done-box h3 { color: #059669; margin-bottom: 8px; }
+    .done-summary { font-size: 14px; color: #475569; line-height: 1.6; }
+    .reset-btn { margin-top: 16px; padding: 12px 20px; background: #0f172a; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+    /* ===== 연속 촬영 전체화면 카메라 ===== */
+    .cam-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: #000; color: #fff; flex-direction: column; }
+    .cam-overlay.open { display: flex; }
+    .cam-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      font-size: 14px; font-weight: 700; background: rgba(0,0,0,0.6);
+    }
+    .cam-site { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #cbd5e1; }
+    .cam-count-pill { background: #059669; padding: 6px 12px; border-radius: 99px; font-size: 14px; }
+    .cam-stage { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #000; }
+    .cam-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; visibility: hidden; }
+    .cam-stage video.live { visibility: visible; }
+    .cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.18s ease-out; }
+    .cam-flash.on { opacity: 0.75; transition: none; }
+
+    .cam-msg { display: none; position: absolute; inset: 0; overflow-y: auto; padding: 22px 18px; background: #0b1220; }
+    .cam-msg-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: #fca5a5; }
+    .cam-msg-text { font-size: 14px; line-height: 1.7; white-space: pre-line; color: #e2e8f0; }
+    .cam-msg-site { display: inline-block; margin: 4px 0; padding: 2px 8px; border-radius: 6px; background: #1e293b; color: #fde68a; font-weight: 700; word-break: break-all; }
+    .cam-msg-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .cam-act {
+      display: block; width: 100%; padding: 13px; border: 1.5px solid #475569; border-radius: 10px;
+      background: #1e293b; color: #fff; font-size: 14px; font-weight: 700; text-align: center; cursor: pointer;
+    }
+    .cam-act.primary { background: #2563eb; border-color: #2563eb; }
+    .cam-act.kakao { background: #fee500; border-color: #fee500; color: #191919; }
+
+    .cam-bottom {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); background: rgba(0,0,0,0.6);
+    }
+    .cam-last {
+      justify-self: start; width: 56px; height: 56px; border-radius: 8px; border: 2px solid #fff;
+      background: #334155 center / cover no-repeat; position: relative; cursor: pointer; padding: 0;
+    }
+    .cam-last-hint { position: absolute; left: 0; right: 0; bottom: -18px; font-size: 10px; color: #cbd5e1; text-align: center; white-space: nowrap; }
+    .shutter-btn {
+      width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: #fff;
+      box-shadow: inset 0 0 0 3px #000; cursor: pointer; padding: 0; transition: transform 0.06s;
+    }
+    .shutter-btn:active { transform: scale(0.9); background: #e2e8f0; }
+    .shutter-btn:disabled { opacity: 0.35; }
+    .cam-close-btn {
+      justify-self: end; padding: 12px 16px; background: #dc2626; color: #fff; border: none;
+      border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 처음 불러오는 중 -->
+    <div id="loadingBox" class="loading-box">목록을 불러오는 중...</div>
+
+    <!-- 접속 코드 입력 (처음 한 번만) -->
+    <div id="gateBox" class="gate">
+      <h2>🔒 팀 접속 코드</h2>
+      <p>회사에서 안내받은 접속 코드를 입력해 주세요.<br>처음 한 번만 입력하면 이 휴대폰에 기억됩니다.</p>
+      <input type="text" id="codeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="접속 코드">
+      <div id="gateError" class="gate-error"></div>
+      <button type="button" id="gateBtn" class="submit-btn" onclick="submitAccessCode()">확인</button>
+    </div>
+
+    <!-- 서버 주소 미설정 / 연결 오류 -->
+    <div id="errorBox" class="gate">
+      <h2>⚠️ 서버에 연결할 수 없습니다</h2>
+      <p id="errorText"></p>
+      <button type="button" class="submit-btn" onclick="location.reload()">다시 시도</button>
+    </div>
+
+    <div id="formArea" style="display:none;">
+      <h2>현장 작업 사진 보고</h2>
+      <div class="sub">연속 촬영으로 사진을 모아둔 뒤, 특이사항과 함께 한 번에 업로드합니다.</div>
+
+      <!-- 임시저장 복구 안내 -->
+      <div id="restoreBanner" class="notice ok">
+        <span id="restoreText"></span>
+        <button type="button" class="notice-x" onclick="this.parentNode.style.display='none'">✕</button>
+      </div>
+
+      <!-- 임시저장 불가 경고 -->
+      <div id="storageWarn" class="notice warn">
+        이 브라우저에서는 사진 임시저장이 꺼져 있습니다.<br>
+        업로드 전에 창을 닫으면 찍은 사진이 사라지니 주의해 주세요.
+        <button type="button" class="notice-x" onclick="this.parentNode.style.display='none'">✕</button>
+      </div>
+
+      <!-- 1. 작업자 선택 -->
+      <div class="field" id="workerFieldWrap">
+        <div class="field-label">
+          <span>1. 작업자 선택 <span class="req">*</span></span>
+        </div>
+        <div id="workerDropdownBtn" class="custom-select-btn" onclick="toggleWorkerList()">
+          <span id="workerDisplayText">목록 불러오는 중...</span>
+          <span class="select-arrow">▼</span>
+        </div>
+        <div id="workerList" class="custom-select-list"></div>
+      </div>
+
+      <!-- 2. 현장명 검색·선택 -->
+      <div class="field" id="siteFieldWrap">
+        <div class="field-label">
+          <span>2. 현장명 선택 <span class="req">*</span></span>
+          <span id="siteCountBadge" style="font-size:12px; color:#64748b; font-weight:600;"></span>
+        </div>
+        <div class="site-input-wrap">
+          <input type="text" id="siteSearchInput" class="site-search-input"
+                 placeholder="🔍 터치해서 목록 열기 또는 현장명 검색" autocomplete="off">
+          <button type="button" id="siteClearBtn" class="site-clear-btn" onclick="clearSelectedSite()">✕</button>
+        </div>
+        <div id="siteList" class="site-list"></div>
+      </div>
+
+      <!-- 3. 사진 -->
+      <div class="field" id="photoFieldWrap">
+        <div class="field-label">
+          <span>3. 현장 사진 (연속 촬영 / 갤러리) <span class="req">*</span></span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="cam-start-btn" onclick="openCamera()">📸 연속 촬영 시작 (찍는 즉시 보관)</button>
+
+          <label for="photoInput" class="file-btn">🖼️ 갤러리에서 기존 사진 일괄 선택</label>
+          <input type="file" id="photoInput" accept="image/*" multiple style="display:none;">
+
+          <!-- 앱 내 카메라를 쓸 수 없을 때의 예비 입력 (1장씩 기본 카메라 앱) -->
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
+        </div>
+        <div id="galleryStatus" class="gallery-status"></div>
+
+        <div id="previewBox" class="preview-box">
+          <div class="preview-header">
+            <span id="photoSummaryText">보관 중인 사진: 총 0장</span>
+            <button type="button" class="clear-btn" onclick="clearAllPhotos(true)">전체 비우기</button>
+          </div>
+          <div id="thumbGrid" class="thumb-grid"></div>
+        </div>
+      </div>
+
+      <!-- 4. 특이사항 -->
+      <div class="field">
+        <div class="field-label">
+          <span>4. 특이사항 (선택)</span>
+        </div>
+        <textarea id="notesInput" rows="3" placeholder="특이사항이나 전달할 내용을 입력하세요."></textarea>
+      </div>
+
+      <button type="button" id="submitBtn" class="submit-btn" onclick="startBatchUpload()">제출 및 일괄 업로드 시작</button>
+
+      <div id="progressWrap" class="progress-wrap">
+        <div id="statusText" class="status-text">준비 중...</div>
+        <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+      </div>
+
+      <button type="button" class="code-reset-link" onclick="resetAccessCode()">접속 코드 다시 입력</button>
+    </div>
+
+    <div id="doneBox" class="done-box">
+      <h3>✅ 업로드가 완료되었습니다!</h3>
+      <div id="doneSummary" class="done-summary"></div>
+      <button type="button" class="reset-btn" onclick="resetForm()">다음 현장 계속 등록하기</button>
+    </div>
+  </div>
+
+  <!-- ===== 연속 촬영 전체화면 ===== -->
+  <div id="camOverlay" class="cam-overlay">
+    <div class="cam-top">
+      <span id="camSiteText" class="cam-site">연속 촬영 모드</span>
+      <span id="camCountPill" class="cam-count-pill">0장</span>
+    </div>
+    <div class="cam-stage">
+      <video id="camVideo" playsinline muted autoplay
+             poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+      <div id="camFlash" class="cam-flash"></div>
+
+      <!-- 카메라 오류 / 권한 안내 -->
+      <div id="camMsg" class="cam-msg">
+        <div id="camMsgTitle" class="cam-msg-title"></div>
+        <div id="camMsgText" class="cam-msg-text"></div>
+        <div class="cam-msg-actions">
+          <button type="button" class="cam-act primary" onclick="startStream()">🔄 설정 바꿨어요, 다시 시도</button>
+          <button type="button" id="camKakaoBtn" class="cam-act kakao" onclick="openExternalBrowser()" style="display:none;">🌐 외부 브라우저로 열기</button>
+          <label for="cameraInput" class="cam-act">📷 일단 기본 카메라로 1장씩 촬영</label>
+        </div>
+      </div>
+    </div>
+    <div class="cam-bottom">
+      <button type="button" id="camLast" class="cam-last" onclick="deleteLastCaptured()">
+        <span class="cam-last-hint" id="camLastHint" style="display:none;">탭: 방금 사진 삭제</span>
+      </button>
+      <button type="button" id="shutterBtn" class="shutter-btn" onclick="capturePhoto()" aria-label="촬영"></button>
+      <button type="button" class="cam-close-btn" onclick="closeCamera()">촬영 종료</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ★ 설정값 — Apps Script '웹 앱 URL'을 아래 따옴표 안에 붙여넣으세요
+    // ==========================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx4OGCHiF7spWhXno0lozdX3QhjmistupbMX6zAvTIl6wbiF48Abt6dXXsZwPsIig/exec';
+
+    const MAX_SIZE = 1280;      // 긴 변 기준 저장 해상도(px)
+    const JPEG_QUALITY = 0.78;  // JPEG 압축 품질
+    const CONCURRENCY = 4;      // 동시 업로드 수
+
+    const UA = navigator.userAgent || '';
+    const IS_KAKAO = /KAKAOTALK/i.test(UA);
+    const IS_SAMSUNG = /SamsungBrowser/i.test(UA);
+    const IS_IOS = /iPhone|iPad|iPod/i.test(UA);
+    const IS_ANDROID = /Android/i.test(UA);
+
+    const CODE_KEY = 'fieldPhotoAccessCode';
+    let accessCode = '';
+    let allWorkers = [];
+    let allSites = [];
+    let selectedWorker = '';
+    let selectedSite = '';
+
+    // 보관 사진: { id, source: 'camera' | 'gallery', blob, url }  ※ blob은 이미 축소·압축된 JPEG
+    let photos = [];
+    let lastIssuedId = 0;
+    let pendingJobs = 0;        // 아직 처리 중인 사진 수 (촬영 변환, 갤러리 축소)
+
+    // 업로드 상태 (실패 시 이어올리기용)
+    let isUploading = false;
+    let uploadSession = null;   // { signature, meta, doneIds: Set }
+
+    const notesInput = document.getElementById('notesInput');
+
+    // 고유 id (시간 기반, 이전에 보관한 사진과 겹치지 않음)
+    function newPhotoId() {
+      lastIssuedId = Math.max(lastIssuedId + 1, Date.now());
+      return lastIssuedId;
+    }
+
+    // ==========================================
+    // 서버(Apps Script) 통신
+    // ==========================================
+    async function api(action, payload = {}, timeoutMs = 90000) {
+      const controller = ('AbortController' in window) ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      let res;
+      try {
+        res = await fetch(API_URL, {
+          method: 'POST',
+          // text/plain 으로 보내야 구글 서버와 바로 통신됩니다 (사전 확인 요청 없음)
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, code: accessCode }, payload)),
+          redirect: 'follow',
+          signal: controller ? controller.signal : undefined
+        });
+      } catch (err) {
+        throw new Error(err && err.name === 'AbortError' ? '응답 시간이 초과되었습니다' : '인터넷 연결을 확인해 주세요');
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+
+      let data;
+      try { data = await res.json(); } catch (e) { throw new Error('서버 응답을 읽을 수 없습니다 (배포 설정 확인 필요)'); }
+      if (!data.ok) {
+        const e = new Error(data.error || '서버 오류');
+        e.code = data.errorCode || '';
+        throw e;
+      }
+      return data;
+    }
+
+    // ==========================================
+    // 시작: 접속 코드 확인 → 목록 불러오기
+    // ==========================================
+    function showScreen(name) {
+      ['loadingBox', 'gateBox', 'errorBox', 'formArea', 'doneBox'].forEach(id => {
+        document.getElementById(id).style.display = (id === name) ? 'block' : 'none';
+      });
+    }
+
+    function readCodeFromLink() {
+      // 공유 링크 형식: https://.../#code=접속코드  (주소창에서 바로 지워짐)
+      const m = location.hash.match(/code=([^&]+)/);
+      if (!m) return '';
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+    }
+
+    window.onload = function() {
+      requestPersistentStorage();
+
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(API_URL)) {
+        document.getElementById('errorText').textContent =
+          '관리자 설정이 필요합니다. index.html 안의 API_URL에 Apps Script 웹 앱 주소를 넣어 주세요.';
+        showScreen('errorBox');
+        return;
+      }
+
+      const linkCode = readCodeFromLink();
+      if (linkCode) localStorage.setItem(CODE_KEY, linkCode);
+      accessCode = localStorage.getItem(CODE_KEY) || '';
+
+      if (!accessCode) {
+        showScreen('gateBox');
+        return;
+      }
+      loadOptions();
+    };
+
+    async function loadOptions() {
+      showScreen('loadingBox');
+      try {
+        const data = await api('getFormOptions', {}, 45000);
+        allWorkers = data.workers || [];
+        allSites = data.sites || [];
+
+        const savedWorker = localStorage.getItem('savedWorkerName');
+        if (savedWorker && allWorkers.includes(savedWorker)) {
+          selectedWorker = savedWorker;
+        }
+
+        renderWorkerDropdown();
+        document.getElementById('siteCountBadge').textContent = `총 ${allSites.length}개 현장`;
+        renderSiteList(allSites);
+        showScreen('formArea');
+        restoreDraft();
+      } catch (err) {
+        console.error(err);
+        if (err.code === 'BAD_CODE') {
+          localStorage.removeItem(CODE_KEY);
+          accessCode = '';
+          document.getElementById('gateError').textContent = '접속 코드가 맞지 않습니다. 다시 확인해 주세요.';
+          showScreen('gateBox');
+        } else {
+          document.getElementById('errorText').textContent =
+            `목록을 불러오지 못했습니다. (${err.message})\n인터넷 연결을 확인한 뒤 다시 시도해 주세요.`;
+          document.getElementById('errorText').style.whiteSpace = 'pre-line';
+          showScreen('errorBox');
+        }
+      }
+    }
+
+    function submitAccessCode() {
+      const code = document.getElementById('codeInput').value.trim();
+      if (!code) {
+        document.getElementById('gateError').textContent = '접속 코드를 입력해 주세요.';
+        return;
+      }
+      document.getElementById('gateError').textContent = '';
+      accessCode = code;
+      localStorage.setItem(CODE_KEY, code);
+      loadOptions();
+    }
+
+    document.getElementById('codeInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') submitAccessCode();
+    });
+
+    function resetAccessCode() {
+      if (isUploading) return;
+      if (!confirm('접속 코드를 다시 입력할까요?\n(보관 중인 사진은 그대로 유지됩니다)')) return;
+      localStorage.removeItem(CODE_KEY);
+      accessCode = '';
+      document.getElementById('codeInput').value = '';
+      document.getElementById('gateError').textContent = '';
+      showScreen('gateBox');
+    }
+
+    // 업로드 중이거나, 임시저장이 안 되는 브라우저에서 사진이 남아 있으면 이탈 경고
+    window.addEventListener('beforeunload', function(e) {
+      if (isUploading || (!storageOK && photos.length > 0)) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // ==========================================
+    // [임시저장] 휴대폰 내부 저장소(IndexedDB)
+    //  - 사진: 찍거나 고르는 즉시 저장, 삭제하면 같이 삭제
+    //  - 현장명/특이사항/업로드 진행상태도 저장 → 다시 열면 자동 복구
+    //  - 업로드가 모두 끝나면 비움
+    // ==========================================
+    const DB_NAME = 'fieldPhotoDraft';
+    const DB_VERSION = 1;
+    let dbPromise = null;
+    let storageOK = true;
+
+    function openDB() {
+      if (!dbPromise) {
+        dbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('IndexedDB 미지원'));
+          let req;
+          try { req = indexedDB.open(DB_NAME, DB_VERSION); } catch (err) { return reject(err); }
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      return dbPromise;
+    }
+
+    function idb(storeName, mode, action) {
+      return openDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, mode);
+        const req = action(tx.objectStore(storeName));
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      }));
+    }
+
+    function markStorageFailed(err) {
+      console.warn('임시저장 사용 불가:', err);
+      if (storageOK) {
+        storageOK = false;
+        document.getElementById('storageWarn').style.display = 'block';
+      }
+    }
+
+    async function safeStore(fn) {
+      if (!storageOK) return;
+      try { return await fn(); } catch (err) { markStorageFailed(err); }
+    }
+
+    function requestPersistentStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      } catch (e) {}
+    }
+
+    function persistPhoto(photo) {
+      return safeStore(async () => {
+        const data = await photo.blob.arrayBuffer();
+        await idb('photos', 'readwrite', st => st.put({
+          id: photo.id, source: photo.source, type: photo.blob.type || 'image/jpeg', data, createdAt: Date.now()
+        }));
+        // 저장하는 사이에 사용자가 지웠다면 저장본도 삭제
+        if (!photos.some(p => p.id === photo.id)) {
+          await idb('photos', 'readwrite', st => st.delete(photo.id));
+        }
+      });
+    }
+
+    function unpersistPhoto(id) {
+      return safeStore(() => idb('photos', 'readwrite', st => st.delete(id)));
+    }
+
+    function kvSet(key, value) { return safeStore(() => idb('kv', 'readwrite', st => st.put(value, key))); }
+    function kvDel(key) { return safeStore(() => idb('kv', 'readwrite', st => st.delete(key))); }
+
+    function clearStoredDraft() {
+      return safeStore(async () => {
+        await idb('photos', 'readwrite', st => st.clear());
+        await idb('kv', 'readwrite', st => st.clear());
+      });
+    }
+
+    let draftTimer = null;
+    function saveDraftSoon() {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => kvSet('draft', { site: selectedSite, notes: notesInput.value }), 400);
+    }
+    notesInput.addEventListener('input', saveDraftSoon);
+
+    function saveSession() {
+      if (!uploadSession) return kvDel('session');
+      return kvSet('session', {
+        signature: uploadSession.signature,
+        meta: uploadSession.meta,
+        doneIds: Array.from(uploadSession.doneIds)
+      });
+    }
+
+    async function restoreDraft() {
+      if (!storageOK) return;
+      try {
+        const [records, draft, session] = await Promise.all([
+          idb('photos', 'readonly', st => st.getAll()),
+          idb('kv', 'readonly', st => st.get('draft')),
+          idb('kv', 'readonly', st => st.get('session'))
+        ]);
+
+        const restored = (records || []).map(r => {
+          const blob = new Blob([r.data], { type: r.type || 'image/jpeg' });
+          lastIssuedId = Math.max(lastIssuedId, r.id);
+          return { id: r.id, source: r.source, blob, url: URL.createObjectURL(blob) };
+        });
+
+        if (restored.length) {
+          const existingIds = new Set(photos.map(p => p.id));
+          photos = restored.filter(p => !existingIds.has(p.id)).concat(photos).sort((a, b) => a.id - b.id);
+        }
+
+        if (draft) {
+          if (draft.site && !selectedSite && allSites.includes(draft.site)) selectSite(draft.site, false);
+          if (draft.notes && !notesInput.value) notesInput.value = draft.notes;
+        }
+
+        let resumeMsg = '';
+        if (session && restored.length) {
+          uploadSession = { signature: session.signature, meta: session.meta, doneIds: new Set(session.doneIds || []) };
+          if (currentSignature() === session.signature) {
+            setSubmitButton('resume');
+            resumeMsg = `\n업로드가 ${uploadSession.doneIds.size}/${photos.length}장에서 멈췄습니다. 주황색 버튼을 누르면 남은 사진만 이어서 올립니다.`;
+          } else {
+            uploadSession = null;
+            kvDel('session');
+          }
+        }
+
+        renderPhotoPreviews();
+
+        if (restored.length) {
+          const siteMsg = selectedSite ? ` (현장: ${selectedSite})` : '';
+          document.getElementById('restoreText').textContent =
+            `📦 이전에 보관해 둔 사진 ${restored.length}장을 복구했습니다${siteMsg}.` + resumeMsg;
+          document.getElementById('restoreText').style.whiteSpace = 'pre-line';
+          document.getElementById('restoreBanner').style.display = 'block';
+        }
+      } catch (err) {
+        markStorageFailed(err);
+      }
+    }
+
+    // ==========================================
+    // 외부 브라우저로 열기 (카카오톡 내부 브라우저 대응)
+    // ==========================================
+    // 접속 코드를 포함한 이 페이지 주소 (외부 브라우저에서도 코드 입력 없이 열리도록)
+    function pageUrlWithCode() {
+      const base = location.origin + location.pathname;
+      return accessCode ? `${base}#code=${encodeURIComponent(accessCode)}` : base;
+    }
+
+    function openExternalBrowser() {
+      const url = pageUrlWithCode();
+      location.href = IS_KAKAO
+        ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url)
+        : url;
+    }
+
+    // ==========================================
+    // 1. 작업자 드롭다운
+    // ==========================================
+    const workerBtnEl = document.getElementById('workerDropdownBtn');
+    const workerTextEl = document.getElementById('workerDisplayText');
+    const workerListEl = document.getElementById('workerList');
+
+    function renderWorkerDropdown() {
+      workerListEl.innerHTML = '';
+
+      if (selectedWorker) {
+        workerTextEl.textContent = selectedWorker;
+        workerBtnEl.classList.add('has-value');
+      } else {
+        workerTextEl.textContent = '-- 작업자를 선택하세요 --';
+        workerBtnEl.classList.remove('has-value');
+      }
+
+      if (allWorkers.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'site-empty';
+        empty.textContent = '등록된 작업자가 없습니다.';
+        workerListEl.appendChild(empty);
+        return;
+      }
+
+      allWorkers.forEach(worker => {
+        const item = document.createElement('div');
+        item.className = 'worker-item' + (selectedWorker === worker ? ' selected' : '');
+        item.textContent = worker;
+        item.onclick = function() {
+          if (isUploading) return;
+          selectedWorker = worker;
+          localStorage.setItem('savedWorkerName', worker);
+          closeWorkerList();
+          renderWorkerDropdown();
+        };
+        workerListEl.appendChild(item);
+      });
+    }
+
+    function toggleWorkerList() {
+      const isOpen = workerListEl.style.display === 'block';
+      if (isOpen) {
+        closeWorkerList();
+      } else {
+        workerListEl.style.display = 'block';
+        workerBtnEl.classList.add('open');
+      }
+    }
+
+    function closeWorkerList() {
+      workerListEl.style.display = 'none';
+      workerBtnEl.classList.remove('open');
+    }
+
+    // ==========================================
+    // 2. 현장명 검색 (초성 검색 지원)
+    // ==========================================
+    const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    function getChosung(str) {
+      let res = '';
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i) - 44032;
+        if (code >= 0 && code <= 11171) {
+          res += CHOSUNG[Math.floor(code / 588)];
+        } else {
+          res += str[i];
+        }
+      }
+      return res;
+    }
+
+    function matchesSite(siteName, query) {
+      if (!query) return true;
+      const lowerSite = siteName.toLowerCase();
+      const lowerQuery = query.toLowerCase();
+      if (lowerSite.includes(lowerQuery)) return true;
+      return getChosung(lowerSite).includes(lowerQuery);
+    }
+
+    const siteInput = document.getElementById('siteSearchInput');
+    const siteListEl = document.getElementById('siteList');
+    const siteClearBtn = document.getElementById('siteClearBtn');
+
+    siteInput.addEventListener('focus', function() {
+      closeWorkerList();
+      const keyword = (selectedSite && siteInput.value === selectedSite) ? '' : siteInput.value.trim();
+      renderSiteList(allSites.filter(s => matchesSite(s, keyword)));
+      siteListEl.style.display = 'block';
+    });
+
+    siteInput.addEventListener('input', function(e) {
+      const keyword = e.target.value.trim();
+      if (selectedSite && keyword !== selectedSite) {
+        selectedSite = '';
+        siteInput.classList.remove('has-value');
+        saveDraftSoon();
+      }
+      siteClearBtn.style.display = keyword ? 'flex' : 'none';
+      renderSiteList(allSites.filter(s => matchesSite(s, keyword)));
+      siteListEl.style.display = 'block';
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!document.getElementById('workerFieldWrap').contains(e.target)) closeWorkerList();
+      if (!document.getElementById('siteFieldWrap').contains(e.target)) siteListEl.style.display = 'none';
+    });
+
+    function selectSite(site, save = true) {
+      selectedSite = site;
+      siteInput.value = site;
+      siteInput.classList.add('has-value');
+      siteClearBtn.style.display = 'flex';
+      siteListEl.style.display = 'none';
+      if (save) saveDraftSoon();
+    }
+
+    function renderSiteList(list) {
+      siteListEl.innerHTML = '';
+      if (list.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'site-empty';
+        empty.textContent = '일치하는 현장이 없습니다.';
+        siteListEl.appendChild(empty);
+        return;
+      }
+
+      list.forEach(site => {
+        const div = document.createElement('div');
+        div.className = 'site-item' + (selectedSite === site ? ' selected' : '');
+        div.textContent = site;
+        div.onclick = () => selectSite(site);
+        siteListEl.appendChild(div);
+      });
+    }
+
+    function clearSelectedSite() {
+      selectedSite = '';
+      siteInput.value = '';
+      siteInput.classList.remove('has-value');
+      siteClearBtn.style.display = 'none';
+      saveDraftSoon();
+      renderSiteList(allSites);
+      siteListEl.style.display = 'block';
+      siteInput.focus();
+    }
+
+    // ==========================================
+    // 3. 연속 촬영 카메라 (앱 내 카메라 화면)
+    //    - 셔터를 누르면 확인/다시시도 없이 즉시 보관
+    //    - 카메라는 '촬영 종료'를 누를 때까지 켜진 상태 유지
+    // ==========================================
+    const camOverlay = document.getElementById('camOverlay');
+    const camVideo = document.getElementById('camVideo');
+    const camFlash = document.getElementById('camFlash');
+    const camMsg = document.getElementById('camMsg');
+    const camMsgTitle = document.getElementById('camMsgTitle');
+    const camMsgText = document.getElementById('camMsgText');
+    const camKakaoBtn = document.getElementById('camKakaoBtn');
+    const camCountPill = document.getElementById('camCountPill');
+    const camLast = document.getElementById('camLast');
+    const camLastHint = document.getElementById('camLastHint');
+    const camSiteText = document.getElementById('camSiteText');
+    const shutterBtn = document.getElementById('shutterBtn');
+
+    let camStream = null;
+    let camOpen = false;
+    let camStarting = false;
+    let camSessionIds = [];   // 이번 촬영에서 찍은 사진 id (방금 사진 삭제용)
+
+    async function openCamera() {
+      if (isUploading) return;
+      closeWorkerList();
+      siteListEl.style.display = 'none';
+
+      camOpen = true;
+      camSessionIds = [];
+      camSiteText.textContent = selectedSite ? `📍 ${selectedSite}` : '연속 촬영 모드';
+      camOverlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      updateCamUI();
+      await startStream();
+    }
+
+    async function startStream() {
+      if (!camOpen || camStarting) return;
+      camStarting = true;
+      hideCamMsg();
+      shutterBtn.disabled = true;
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showCamHelp('unsupported');
+          return;
+        }
+
+        stopStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+
+        // 권한 대기 중에 사용자가 종료를 눌렀다면 바로 정리
+        if (!camOpen) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+
+        camStream = stream;
+        camVideo.srcObject = stream;
+        await camVideo.play();
+        camVideo.classList.add('live');
+        shutterBtn.disabled = false;
+      } catch (err) {
+        console.error('카메라 시작 오류:', err);
+        const name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+          showCamHelp('denied');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+          showCamHelp('busy');
+        } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+          showCamHelp('notfound');
+        } else {
+          showCamHelp('other', name);
+        }
+      } finally {
+        camStarting = false;
+      }
+    }
+
+    function stopStream() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      camVideo.classList.remove('live');
+      camVideo.srcObject = null;
+    }
+
+    function closeCamera() {
+      camOpen = false;
+      stopStream();
+      hideCamMsg();
+      camOverlay.classList.remove('open');
+      document.body.style.overflow = '';
+      renderPhotoPreviews();
+    }
+
+    // 브라우저별 카메라 권한 안내
+    function showCamHelp(kind, detail) {
+      let title = '';
+      let text = '';
+      const host = location.hostname || '이 사이트';
+
+      if (kind === 'denied') {
+        title = '🔒 카메라 권한이 막혀 있습니다';
+        if (IS_KAKAO) {
+          text =
+            '아래 노란 버튼으로 크롬/삼성 인터넷에서 열면 가장 확실합니다.\n\n' +
+            '카카오톡에서 계속 쓰려면:\n' +
+            '① 휴대폰 [설정] → [애플리케이션] → [카카오톡] → [권한] → [카메라] → "앱 사용 중에만 허용"\n' +
+            '② 링크를 다시 연 뒤, 카메라 사용 질문에 [허용]';
+        } else if (IS_SAMSUNG) {
+          text =
+            '① 주소창의 자물쇠 아이콘을 누르고 카메라 권한을 [허용]으로 바꿉니다.\n' +
+            '   안 보이면: [≡ 메뉴] → [설정] → [사이트 및 다운로드] → [사이트 권한] → [카메라] 에서\n' +
+            `   「${host}」 을 찾아 [허용]\n\n` +
+            '② 그래도 안 되면 휴대폰 [설정] → [애플리케이션] → [삼성 인터넷] → [권한] → [카메라] → "앱 사용 중에만 허용"';
+        } else if (IS_IOS) {
+          text =
+            '① 주소창 왼쪽 [가가] 또는 [ⓐA] → [웹 사이트 설정] → [카메라] → "허용"\n' +
+            '② 또는 아이폰 [설정] 앱 → [Safari] → [카메라] → "묻기"\n' +
+            '③ 이 페이지를 새로고침한 뒤 다시 시도 → [허용]';
+        } else if (IS_ANDROID) {
+          text =
+            '① 주소창 왼쪽 아이콘을 누르고 [권한] 또는 [카메라]를 [허용]으로 바꿉니다.\n' +
+            `   안 보이면: 크롬 [⋮] → [설정] → [사이트 설정] → [카메라] 에서 「${host}」 을 [허용]\n\n` +
+            '② 그래도 안 되면 휴대폰 [설정] → [애플리케이션] → [Chrome] → [권한] → [카메라] → "앱 사용 중에만 허용"';
+        } else {
+          text = `브라우저 설정의 카메라 권한에서 「${host}」 을 허용으로 바꾼 뒤 다시 시도해 주세요.`;
+        }
+      } else if (kind === 'busy') {
+        title = '📷 다른 앱이 카메라를 쓰고 있습니다';
+        text = '카메라 앱, 영상통화 등 카메라를 쓰는 앱을 닫고 [다시 시도]를 눌러 주세요.';
+      } else if (kind === 'notfound') {
+        title = '📷 카메라를 찾지 못했습니다';
+        text = '이 기기에서 사용할 수 있는 카메라가 없습니다.';
+      } else if (kind === 'unsupported') {
+        title = '⚠️ 이 브라우저는 연속 촬영을 지원하지 않습니다';
+        text = IS_KAKAO
+          ? '아래 노란 버튼으로 크롬/삼성 인터넷에서 열어 주세요.'
+          : '크롬(안드로이드) 또는 사파리(아이폰)로 열어 주세요.';
+      } else {
+        title = '⚠️ 카메라를 시작할 수 없습니다';
+        text = `잠시 후 [다시 시도]를 눌러 주세요.${detail ? '\n(오류: ' + detail + ')' : ''}`;
+      }
+
+      camMsgTitle.textContent = title;
+      camMsgText.textContent = text;
+      camKakaoBtn.style.display = IS_KAKAO ? 'block' : 'none';
+      camMsg.style.display = 'block';
+      shutterBtn.disabled = true;
+    }
+
+    function hideCamMsg() {
+      camMsg.style.display = 'none';
+    }
+
+    // 설정 앱에 다녀오거나 다른 앱으로 전환 후 돌아오면 카메라 자동 재시작
+    document.addEventListener('visibilitychange', function() {
+      if (!camOpen) return;
+      if (document.hidden) {
+        stopStream();
+        shutterBtn.disabled = true;
+      } else {
+        startStream();
+      }
+    });
+
+    function capturePhoto() {
+      if (!camStream || !camVideo.videoWidth) return;
+
+      const vw = camVideo.videoWidth;
+      const vh = camVideo.videoHeight;
+      const scale = Math.min(1, MAX_SIZE / Math.max(vw, vh));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vw * scale);
+      canvas.height = Math.round(vh * scale);
+      canvas.getContext('2d').drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+
+      // 촬영 피드백 (화면 깜빡임 + 진동)
+      camFlash.classList.add('on');
+      requestAnimationFrame(() => requestAnimationFrame(() => camFlash.classList.remove('on')));
+      if (navigator.vibrate) navigator.vibrate(30);
+
+      pendingJobs++;
+      canvas.toBlob(function(blob) {
+        pendingJobs--;
+        if (!blob) return;
+        const photo = addPhoto('camera', blob);
+        camSessionIds.push(photo.id);
+        updateCamUI();
+      }, 'image/jpeg', JPEG_QUALITY);
+    }
+
+    function deleteLastCaptured() {
+      if (camSessionIds.length === 0) return;
+      if (!confirm('방금 찍은 사진을 삭제할까요?')) return;
+      const lastId = camSessionIds.pop();
+      removePhoto(lastId);
+      updateCamUI();
+    }
+
+    function updateCamUI() {
+      camCountPill.textContent = `${photos.length}장 보관`;
+      const lastId = camSessionIds[camSessionIds.length - 1];
+      const last = photos.find(p => p.id === lastId);
+      camLast.style.backgroundImage = last ? `url("${last.url}")` : 'none';
+      camLastHint.style.display = last ? 'block' : 'none';
+    }
+
+    // 예비 방식: 기본 카메라 앱으로 1장 촬영
+    document.getElementById('cameraInput').addEventListener('change', async function(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      for (const file of files) {
+        pendingJobs++;
+        try {
+          const blob = await resizeImageFile(file, MAX_SIZE, JPEG_QUALITY);
+          const photo = addPhoto('camera', blob);
+          camSessionIds.push(photo.id);
+        } catch (err) {
+          console.error('촬영 이미지 처리 오류:', err);
+        } finally {
+          pendingJobs--;
+        }
+      }
+      updateCamUI();
+      if (!camOpen) renderPhotoPreviews();
+    });
+
+    // ==========================================
+    // 4. 갤러리 선택 (고르는 즉시 축소해서 보관)
+    // ==========================================
+    document.getElementById('photoInput').addEventListener('change', async function(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (isUploading || files.length === 0) return;
+
+      const status = document.getElementById('galleryStatus');
+      status.style.display = 'block';
+      let failed = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        status.textContent = `갤러리 사진 정리 중... (${i + 1} / ${files.length})`;
+        pendingJobs++;
+        try {
+          const blob = await resizeImageFile(files[i], MAX_SIZE, JPEG_QUALITY);
+          addPhoto('gallery', blob);
+        } catch (err) {
+          console.error('갤러리 이미지 처리 오류:', err);
+          failed++;
+        } finally {
+          pendingJobs--;
+        }
+        if ((i + 1) % 6 === 0) renderPhotoPreviews();
+      }
+
+      status.style.display = 'none';
+      renderPhotoPreviews();
+      if (failed) alert(`${failed}장은 이미지를 읽을 수 없어 제외했습니다.`);
+    });
+
+    // ==========================================
+    // 보관 사진 관리
+    // ==========================================
+    function addPhoto(source, blob) {
+      const photo = { id: newPhotoId(), source, blob, url: URL.createObjectURL(blob) };
+      photos.push(photo);
+      onPhotosChanged();
+      persistPhoto(photo);
+      return photo;
+    }
+
+    function removePhoto(id) {
+      const idx = photos.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      URL.revokeObjectURL(photos[idx].url);
+      photos.splice(idx, 1);
+      onPhotosChanged();
+      unpersistPhoto(id);
+    }
+
+    function clearAllPhotos(askConfirm) {
+      if (isUploading) return;
+      if (askConfirm && photos.length > 0 && !confirm(`보관 중인 사진 ${photos.length}장을 모두 지울까요?`)) return;
+      const ids = photos.map(p => p.id);
+      photos.forEach(p => URL.revokeObjectURL(p.url));
+      photos = [];
+      camSessionIds = [];
+      onPhotosChanged();
+      ids.forEach(id => unpersistPhoto(id));
+      renderPhotoPreviews();
+    }
+
+    // 사진 구성이 바뀌면 이전 실패 업로드의 '이어올리기' 상태는 무효
+    function onPhotosChanged() {
+      if (uploadSession) {
+        uploadSession = null;
+        kvDel('session');
+        setSubmitButton('normal');
+      }
+    }
+
+    function renderPhotoPreviews() {
+      const box = document.getElementById('previewBox');
+      const grid = document.getElementById('thumbGrid');
+      const summary = document.getElementById('photoSummaryText');
+      const total = photos.length;
+
+      grid.innerHTML = '';
+      if (total === 0) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const camCount = photos.filter(p => p.source === 'camera').length;
+      box.style.display = 'block';
+      summary.textContent = `보관 중인 사진: 총 ${total}장 (촬영 ${camCount} · 갤러리 ${total - camCount})`;
+
+      const doneIds = uploadSession ? uploadSession.doneIds : null;
+      photos.forEach(p => {
+        const wrap = document.createElement('div');
+        wrap.className = 'thumb-item' + (doneIds && doneIds.has(p.id) ? ' done' : '');
+        const img = document.createElement('img');
+        img.src = p.url;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'thumb-del';
+        btn.textContent = '×';
+        btn.onclick = function() {
+          if (isUploading) return;
+          removePhoto(p.id);
+          renderPhotoPreviews();
+        };
+        wrap.appendChild(img);
+        wrap.appendChild(btn);
+        grid.appendChild(wrap);
+      });
+    }
+
+    // ==========================================
+    // 5. 이미지 리사이징
+    // ==========================================
+    function loadImage(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 읽을 수 없습니다.')); };
+        img.src = url;
+      });
+    }
+
+    async function resizeImageFile(file, maxSize, quality) {
+      const img = await loadImage(file);
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error('이미지 변환 실패')), 'image/jpeg', quality);
+      });
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('파일 읽기 실패'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // ==========================================
+    // 6. 제출 → 한 번에 업로드 (실패하거나 창이 닫혀도 남은 사진만 이어올리기)
+    // ==========================================
+    async function uploadWithRetry(folderId, fileName, base64Data, maxRetries = 2) {
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          return await api('uploadSinglePhoto', { folderId, fileName, base64Data });
+        } catch (err) {
+          if (attempt === maxRetries || err.code === 'BAD_CODE') throw err;
+          await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
+    }
+
+    function currentSignature() {
+      return [selectedWorker, selectedSite, notesInput.value, photos.map(p => p.id).join(',')].join('|');
+    }
+
+    function setSubmitButton(mode) {
+      const btn = document.getElementById('submitBtn');
+      btn.classList.toggle('resume', mode === 'resume');
+      btn.textContent = mode === 'resume' ? '남은 사진 이어서 업로드' : '제출 및 일괄 업로드 시작';
+    }
+
+    function setLocked(locked) {
+      isUploading = locked;
+      document.getElementById('photoFieldWrap').classList.toggle('locked', locked);
+      notesInput.readOnly = locked;
+      document.getElementById('submitBtn').disabled = locked;
+    }
+
+    async function startBatchUpload() {
+      if (isUploading) return;
+
+      if (!selectedWorker) return alert('1. 작업자를 선택해 주세요.');
+      if (!selectedSite) return alert('2. 현장명을 검색 후 목록에서 터치해 선택해 주세요.');
+      if (pendingJobs > 0) return alert('사진을 정리하는 중입니다. 잠시 후 다시 눌러 주세요.');
+      if (photos.length === 0) return alert('3. 연속 촬영 또는 갤러리에서 사진을 1장 이상 추가해 주세요.');
+
+      const notes = notesInput.value;
+      const total = photos.length;
+      const signature = currentSignature();
+
+      const progressWrap = document.getElementById('progressWrap');
+      const statusText = document.getElementById('statusText');
+      const barFill = document.getElementById('barFill');
+
+      setLocked(true);
+      progressWrap.style.display = 'block';
+
+      try {
+        // 같은 내용으로 다시 누른 경우 → 폴더/시트 기록을 새로 만들지 않고 이어서 업로드
+        if (!uploadSession || uploadSession.signature !== signature) {
+          statusText.textContent = '현장 폴더 생성 및 특이사항 기록 중...';
+          barFill.style.width = '0%';
+          const meta = await api('initSubmission', {
+            workerName: selectedWorker, siteName: selectedSite, photoCount: total, notes
+          });
+          uploadSession = { signature, meta, doneIds: new Set() };
+          await saveSession();
+        }
+
+        const session = uploadSession;
+        const { meta, doneIds } = session;
+        const queue = photos
+          .map((p, i) => ({ photo: p, seq: i + 1 }))
+          .filter(t => !doneIds.has(t.photo.id));
+
+        const updateProgress = () => {
+          const percent = Math.round((doneIds.size / total) * 100);
+          statusText.textContent = `사진 업로드 중... (${doneIds.size} / ${total}장 · ${percent}%)`;
+          barFill.style.width = percent + '%';
+        };
+        updateProgress();
+
+        let cursor = 0;
+        let firstError = null;
+
+        async function uploadWorker() {
+          while (cursor < queue.length && !firstError) {
+            const { photo, seq } = queue[cursor++];
+            const fileName = `${meta.siteName}_${meta.dateTimeTag}_${meta.workerName}_${String(seq).padStart(3, '0')}.jpg`;
+            try {
+              const base64Data = await blobToBase64(photo.blob);
+              await uploadWithRetry(meta.folderId, fileName, base64Data);
+              doneIds.add(photo.id);
+              updateProgress();
+              saveSession();
+            } catch (err) {
+              if (!firstError) firstError = err;
+            }
+          }
+        }
+
+        await Promise.all(
+          Array.from({ length: Math.min(CONCURRENCY, queue.length) }, () => uploadWorker())
+        );
+
+        if (firstError) throw firstError;
+
+        await clearStoredDraft();   // 업로드 완료 → 휴대폰 임시저장 비우기
+        showDone(meta, total);
+
+      } catch (err) {
+        const doneCount = uploadSession ? uploadSession.doneIds.size : 0;
+        renderPhotoPreviews();
+        if (uploadSession) setSubmitButton('resume');
+        alert(
+          `업로드 중 오류가 발생했습니다. (완료 ${doneCount} / ${total}장)\n` +
+          `사진은 휴대폰에 그대로 보관되어 있습니다.\n` +
+          `통신 상태를 확인한 뒤 버튼을 다시 누르면 남은 사진만 이어서 올립니다.\n` +
+          `(${(err && err.message) || err})`
+        );
+      } finally {
+        setLocked(false);
+      }
+    }
+
+    function showDone(meta, total) {
+      document.getElementById('formArea').style.display = 'none';
+      document.getElementById('doneBox').style.display = 'block';
+
+      const box = document.getElementById('doneSummary');
+      box.innerHTML = '';
+      [['현장명', meta.siteName], ['작업자', meta.workerName], ['저장된 사진', `총 ${total}장`]].forEach(([k, v]) => {
+        const line = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = k + ': ';
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode(v));
+        box.appendChild(line);
+      });
+    }
+
+    function resetForm() {
+      uploadSession = null;
+      photos.forEach(p => URL.revokeObjectURL(p.url));
+      photos = [];
+      camSessionIds = [];
+      renderPhotoPreviews();
+      setSubmitButton('normal');
+      selectedSite = '';
+      siteInput.value = '';
+      siteInput.classList.remove('has-value');
+      siteClearBtn.style.display = 'none';
+      siteListEl.style.display = 'none';
+      notesInput.value = '';
+      clearStoredDraft();
+      document.getElementById('restoreBanner').style.display = 'none';
+      document.getElementById('progressWrap').style.display = 'none';
+      document.getElementById('barFill').style.width = '0%';
+      document.getElementById('doneBox').style.display = 'none';
+      document.getElementById('formArea').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
