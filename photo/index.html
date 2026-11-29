@@ -122,7 +122,8 @@
     }
 
     /* 4. 특이사항 */
-    textarea { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; background: #fff; outline: none; resize: vertical; }
+    textarea { width: 100%; padding: 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 16px; line-height: 1.6; background: #fff; outline: none; resize: vertical; }
+    #notesInput { min-height: 180px; overflow-y: hidden; }   /* 입력한 내용이 모두 보이도록 자동으로 늘어남 */
     textarea:focus { border-color: #2563eb; }
 
     .submit-btn { width: 100%; padding: 16px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px; }
@@ -292,9 +293,9 @@
       <!-- 4. 특이사항 -->
       <div class="field">
         <div class="field-label">
-          <span>4. 특이사항 (선택)</span>
+          <span>4. 특이사항</span>
         </div>
-        <textarea id="notesInput" rows="3" placeholder="특이사항이나 전달할 내용을 입력하세요."></textarea>
+        <textarea id="notesInput" rows="7" placeholder="특이사항이나 전달할 내용을 입력하세요."></textarea>
       </div>
 
       <button type="button" id="submitBtn" class="submit-btn" onclick="startBatchUpload()">제출 및 일괄 업로드 시작</button>
@@ -614,7 +615,12 @@
       clearTimeout(draftTimer);
       draftTimer = setTimeout(() => kvSet('draft', { site: selectedSite, notes: notesInput.value }), 400);
     }
-    notesInput.addEventListener('input', saveDraftSoon);
+    // 특이사항 칸: 내용이 길어지면 칸이 따라 늘어나 전체가 보이도록
+    function autoGrowNotes() {
+      notesInput.style.height = 'auto';
+      notesInput.style.height = Math.max(180, notesInput.scrollHeight + 4) + 'px';
+    }
+    notesInput.addEventListener('input', () => { autoGrowNotes(); saveDraftSoon(); });
 
     function saveSession() {
       if (!uploadSession) return kvDel('session');
@@ -647,7 +653,7 @@
 
         if (draft) {
           if (draft.site && !selectedSite && allSites.includes(draft.site)) selectSite(draft.site, false);
-          if (draft.notes && !notesInput.value) notesInput.value = draft.notes;
+          if (draft.notes && !notesInput.value) { notesInput.value = draft.notes; autoGrowNotes(); }
         }
 
         let resumeMsg = '';
@@ -1402,6 +1408,7 @@
       siteClearBtn.style.display = 'none';
       siteListEl.style.display = 'none';
       notesInput.value = '';
+      autoGrowNotes();
       clearStoredDraft();
       document.getElementById('restoreBanner').style.display = 'none';
       document.getElementById('progressWrap').style.display = 'none';
