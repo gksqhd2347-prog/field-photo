@@ -62,8 +62,25 @@
     .viewer.open { display: flex; }
     .viewer-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; font-size: 13px; background: rgba(0,0,0,0.6); }
     .viewer-close { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .viewer-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
-    .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .viewer-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; touch-action: none; }
+    .viewer-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      transform-origin: center center; will-change: transform;
+      user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+    }
+    .viewer-stage img.animate { transition: transform 0.2s ease-out; }
+    .zoom-hint {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.75); color: #e2e8f0; font-size: 12px; padding: 6px 12px; border-radius: 99px;
+      pointer-events: none; transition: opacity 0.4s; white-space: nowrap;
+    }
+    .zoom-hint.hide { opacity: 0; }
+    .zoom-reset {
+      position: absolute; right: 12px; top: 12px; z-index: 2; display: none;
+      background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .zoom-reset.show { display: block; }
     .viewer-loading { position: absolute; font-size: 14px; color: #cbd5e1; }
     .viewer-cap { padding: 12px 16px; font-size: 14px; line-height: 1.5; background: #0f172a; min-height: 20px; white-space: pre-wrap; }
     .viewer-cap:empty { display: none; }
@@ -183,7 +200,9 @@
       <span id="vIndex"></span>
       <button type="button" class="viewer-close" onclick="closeViewer()">닫기</button>
     </div>
-    <div class="viewer-stage">
+    <div class="viewer-stage" id="vStage">
+      <button type="button" id="zoomReset" class="zoom-reset" onclick="resetZoom(true)">원래 크기</button>
+      <div id="zoomHint" class="zoom-hint">두 번 톡톡 또는 두 손가락으로 확대 · 좌우로 밀어 넘기기</div>
       <div id="vLoading" class="viewer-loading">사진 불러오는 중...</div>
       <img id="vImg" alt="">
     </div>
@@ -658,6 +677,7 @@
 
     function openViewer(idx) {
       viewer.classList.add('open');
+      showZoomHint();
       document.body.style.overflow = 'hidden';
       showViewerPhoto(idx);
     }
@@ -695,6 +715,7 @@
 
     async function showViewerPhoto(idx) {
       viewerIndex = idx;
+      resetZoom(false);
       const p = loadedPhotos[idx];
       if (!p) return;
       document.getElementById('vIndex').textContent = `${idx + 1} / ${totalPhotos}`;
@@ -726,6 +747,150 @@
         if (viewerIndex === idx) loading.textContent = `사진을 불러오지 못했습니다. (${err.message})`;
       }
     }
+
+    // ==========================================
+    // 사진 확대 (두 손가락 벌리기 / 두 번 톡톡 / 끌어서 이동 / 좌우로 밀어 넘기기)
+    // ==========================================
+    const vStage = document.getElementById('vStage');
+    const zoomResetBtn = document.getElementById('zoomReset');
+    const MAX_ZOOM = 5;
+    let zScale = 1, zX = 0, zY = 0;
+    const pointers = new Map();
+    let pinchStart = null;     // { dist, mid, scale, x, y }
+    let panStart = null;       // { px, py, x, y, t }
+    let lastTap = { t: 0, x: 0, y: 0 };
+    let hintTimer = null;
+
+    function showZoomHint() {
+      const hint = document.getElementById('zoomHint');
+      hint.classList.remove('hide');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hint.classList.add('hide'), 2500);
+    }
+
+    function stageCenter() {
+      const r = vStage.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    }
+
+    // 확대된 사진이 화면 밖으로 너무 벗어나지 않게 이동 범위 제한
+    function clampPan() {
+      const c = stageCenter();
+      const w = vImg.offsetWidth * zScale, h = vImg.offsetHeight * zScale;
+      const maxX = Math.max(0, (w - c.w) / 2), maxY = Math.max(0, (h - c.h) / 2);
+      zX = Math.min(maxX, Math.max(-maxX, zX));
+      zY = Math.min(maxY, Math.max(-maxY, zY));
+    }
+
+    function applyZoom(animate) {
+      if (zScale <= 1.01) { zScale = 1; zX = 0; zY = 0; }
+      clampPan();
+      vImg.classList.toggle('animate', !!animate);
+      vImg.style.transform = `translate(${zX}px, ${zY}px) scale(${zScale})`;
+      zoomResetBtn.classList.toggle('show', zScale > 1);
+    }
+
+    function resetZoom(animate) {
+      zScale = 1; zX = 0; zY = 0;
+      applyZoom(animate);
+    }
+
+    // 화면의 한 점(px, py)을 기준으로 배율 변경
+    function zoomAt(newScale, px, py, base) {
+      const c = stageCenter();
+      const b = base || { scale: zScale, x: zX, y: zY };
+      const s2 = Math.min(MAX_ZOOM, Math.max(1, newScale));
+      const k = s2 / b.scale;
+      zX = (px - c.x) - k * (px - c.x - b.x);
+      zY = (py - c.y) - k * (py - c.y - b.y);
+      zScale = s2;
+    }
+
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+
+    vStage.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('#zoomReset')) return;
+      try { vStage.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = Array.from(pointers.values());
+        pinchStart = { dist: dist(a, b), mid: mid(a, b), scale: zScale, x: zX, y: zY };
+        panStart = null;
+      } else if (pointers.size === 1) {
+        panStart = { px: e.clientX, py: e.clientY, x: zX, y: zY, t: Date.now() };
+      }
+    });
+
+    vStage.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2 && pinchStart) {
+        const [a, b] = Array.from(pointers.values());
+        const m = mid(a, b);
+        const newScale = pinchStart.scale * (dist(a, b) / pinchStart.dist);
+        // 두 손가락 가운데를 기준으로 확대하고, 가운데가 움직이면 같이 이동
+        zoomAt(newScale, pinchStart.mid.x, pinchStart.mid.y, pinchStart);
+        zX += m.x - pinchStart.mid.x;
+        zY += m.y - pinchStart.mid.y;
+        applyZoom(false);
+      } else if (pointers.size === 1 && panStart && zScale > 1) {
+        zX = panStart.x + (e.clientX - panStart.px);
+        zY = panStart.y + (e.clientY - panStart.py);
+        applyZoom(false);
+      }
+    });
+
+    function endPointer(e) {
+      if (!pointers.has(e.pointerId)) return;
+      const wasPinch = pointers.size >= 2;
+      pointers.delete(e.pointerId);
+
+      if (wasPinch) {
+        pinchStart = null;
+        // 한 손가락이 남아 있으면 그 손가락으로 이어서 이동
+        if (pointers.size === 1) {
+          const [r] = Array.from(pointers.values());
+          panStart = { px: r.x, py: r.y, x: zX, y: zY, t: 0 };
+        }
+        applyZoom(true);
+        return;
+      }
+      if (!panStart) return;
+
+      const dx = e.clientX - panStart.px, dy = e.clientY - panStart.py;
+      const moved = Math.hypot(dx, dy);
+      const quick = panStart.t && (Date.now() - panStart.t) < 300;
+
+      // 두 번 톡톡: 확대 ↔ 원래 크기
+      if (moved < 10 && quick) {
+        const now = Date.now();
+        if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) {
+          if (zScale > 1) resetZoom(true);
+          else { zoomAt(2.5, e.clientX, e.clientY); applyZoom(true); }
+          lastTap = { t: 0, x: 0, y: 0 };
+        } else {
+          lastTap = { t: now, x: e.clientX, y: e.clientY };
+        }
+      }
+      // 확대 안 한 상태에서 좌우로 밀기: 이전/다음 사진
+      else if (zScale === 1 && Math.abs(dx) > 60 && Math.abs(dy) < 80) {
+        stepViewer(dx < 0 ? 1 : -1);
+      }
+      panStart = null;
+    }
+    vStage.addEventListener('pointerup', endPointer);
+    vStage.addEventListener('pointercancel', endPointer);
+
+    // PC에서는 마우스 휠로도 확대
+    vStage.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoomAt(zScale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+      applyZoom(false);
+    }, { passive: false });
+
+    // 화면 크기가 바뀌면(가로/세로 회전) 원래 크기로
+    window.addEventListener('resize', () => { if (viewer.classList.contains('open')) resetZoom(false); });
   </script>
 </body>
 </html>
