@@ -52,6 +52,17 @@
     }
     .custom-select-btn.open { border-color: #2563eb; }
     .custom-select-btn.has-value { border-color: #2563eb; color: #0f172a; font-weight: 700; }
+    .custom-select-btn.locked { border-color: #059669; background: #f0fdf4; color: #065f46; cursor: default; }
+    .custom-select-btn.locked .select-arrow { display: none; }
+    .worker-lock-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #64748b; }
+    .worker-change-btn { flex: 0 0 auto; padding: 6px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; font-size: 12px; font-weight: 700; color: #334155; cursor: pointer; }
+
+    /* 확인 창 (작업자 확인 등) */
+    .confirm-box { margin-top: 18vh; text-align: center; padding: 22px 18px 18px; }
+    .confirm-title { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .confirm-big { margin: 14px 0 10px; font-size: 28px; font-weight: 800; color: #0B5D54; letter-spacing: 1px; word-break: break-all; }
+    .confirm-text { font-size: 14px; color: #475569; line-height: 1.6; white-space: pre-line; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 18px; }
     .select-arrow { font-size: 12px; color: #64748b; transition: transform 0.15s; }
     .custom-select-btn.open .select-arrow { transform: rotate(180deg); }
     .custom-select-list {
@@ -269,6 +280,10 @@
           <span id="workerDisplayText">목록 불러오는 중...</span>
           <span class="select-arrow">▼</span>
         </div>
+        <div id="workerLockRow" class="worker-lock-row" style="display:none;">
+          <span>🔒 이 휴대폰은 위 작업자로 고정되어 있습니다</span>
+          <button type="button" class="worker-change-btn" onclick="askChangeWorker()">작업자 변경</button>
+        </div>
         <div id="workerList" class="custom-select-list"></div>
       </div>
 
@@ -334,6 +349,19 @@
       <h3>✅ 업로드가 완료되었습니다!</h3>
       <div id="doneSummary" class="done-summary"></div>
       <button type="button" class="reset-btn" onclick="resetForm()">다음 현장 계속 등록하기</button>
+    </div>
+  </div>
+
+  <!-- ===== 확인 창 ===== -->
+  <div id="confirmModal" class="cap-modal">
+    <div class="cap-box confirm-box">
+      <div id="confirmTitle" class="confirm-title"></div>
+      <div id="confirmBig" class="confirm-big"></div>
+      <div id="confirmText" class="confirm-text"></div>
+      <div class="confirm-actions">
+        <button type="button" id="confirmNo" class="cap-btn">아니요</button>
+        <button type="button" id="confirmYes" class="cap-btn primary">네</button>
+      </div>
     </div>
   </div>
 
@@ -503,12 +531,19 @@
         allWorkers = data.workers || [];
         allSites = data.sites || [];
 
-        const savedWorker = localStorage.getItem('savedWorkerName');
-        if (savedWorker && allWorkers.includes(savedWorker)) {
-          selectedWorker = savedWorker;
+        // 이 휴대폰에 고정된 작업자
+        const lockedWorker = localStorage.getItem(LOCK_KEY);
+        const oldSaved = localStorage.getItem('savedWorkerName');   // 이전 버전에서 고른 작업자
+        let needConfirm = '';
+        if (lockedWorker && allWorkers.includes(lockedWorker)) {
+          selectedWorker = lockedWorker;
+        } else {
+          selectedWorker = '';
+          if (oldSaved && allWorkers.includes(oldSaved)) needConfirm = oldSaved;
         }
 
         renderWorkerDropdown();
+        if (needConfirm) setTimeout(() => confirmAndLockWorker(needConfirm), 300);
         document.getElementById('siteCountBadge').textContent = `총 ${allSites.length}개 현장`;
         renderSiteList(allSites);
         showScreen('formArea');
@@ -761,15 +796,20 @@
     const workerTextEl = document.getElementById('workerDisplayText');
     const workerListEl = document.getElementById('workerList');
 
+    const LOCK_KEY = 'lockedWorker';
+    const workerLockRow = document.getElementById('workerLockRow');
+
     function renderWorkerDropdown() {
       workerListEl.innerHTML = '';
 
       if (selectedWorker) {
         workerTextEl.textContent = selectedWorker;
-        workerBtnEl.classList.add('has-value');
+        workerBtnEl.classList.add('has-value', 'locked');
+        workerLockRow.style.display = 'flex';
       } else {
         workerTextEl.textContent = '-- 작업자를 선택하세요 --';
-        workerBtnEl.classList.remove('has-value');
+        workerBtnEl.classList.remove('has-value', 'locked');
+        workerLockRow.style.display = 'none';
       }
 
       if (allWorkers.length === 0) {
@@ -786,16 +826,15 @@
         item.textContent = worker;
         item.onclick = function() {
           if (isUploading) return;
-          selectedWorker = worker;
-          localStorage.setItem('savedWorkerName', worker);
           closeWorkerList();
-          renderWorkerDropdown();
+          confirmAndLockWorker(worker);
         };
         workerListEl.appendChild(item);
       });
     }
 
     function toggleWorkerList() {
+      if (selectedWorker) return;   // 고정된 상태에서는 목록을 열지 않음 ('작업자 변경'으로만 바꿀 수 있음)
       const isOpen = workerListEl.style.display === 'block';
       if (isOpen) {
         closeWorkerList();
@@ -808,6 +847,74 @@
     function closeWorkerList() {
       workerListEl.style.display = 'none';
       workerBtnEl.classList.remove('open');
+    }
+
+    // 본인 확인 후 이 휴대폰을 그 작업자로 고정
+    async function confirmAndLockWorker(worker) {
+      const ok = await askConfirm({
+        title: '작업자 확인',
+        big: worker,
+        text: '이 휴대폰을 위 작업자로 고정합니다.\n본인 코드가 맞습니까?\n\n다른 사람 코드로 제출되지 않도록 꼭 확인해 주세요.',
+        yes: '네, 본인입니다',
+        no: '아니요'
+      });
+      if (ok) {
+        selectedWorker = worker;
+        try {
+          localStorage.setItem(LOCK_KEY, worker);
+          localStorage.setItem('savedWorkerName', worker);
+        } catch (e) {}
+        renderWorkerDropdown();
+      } else {
+        selectedWorker = '';
+        try { localStorage.removeItem('savedWorkerName'); } catch (e) {}
+        renderWorkerDropdown();
+        workerListEl.style.display = 'block';
+        workerBtnEl.classList.add('open');
+      }
+    }
+
+    // 고정 해제 (휴대폰을 다른 사람과 바꿔 쓸 때만)
+    async function askChangeWorker() {
+      if (isUploading) return;
+      const ok = await askConfirm({
+        title: '작업자 변경',
+        big: selectedWorker,
+        text: '고정된 작업자를 해제하고 다시 선택합니다.\n휴대폰을 다른 사람과 바꿔 쓰는 경우에만 변경해 주세요.',
+        yes: '변경하기',
+        no: '취소'
+      });
+      if (!ok) return;
+      selectedWorker = '';
+      try {
+        localStorage.removeItem(LOCK_KEY);
+        localStorage.removeItem('savedWorkerName');
+      } catch (e) {}
+      renderWorkerDropdown();
+      workerListEl.style.display = 'block';
+      workerBtnEl.classList.add('open');
+    }
+
+    // 화면 안에 뜨는 확인 창 (true/false 반환)
+    function askConfirm({ title, big, text, yes, no }) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title || '';
+        document.getElementById('confirmBig').textContent = big || '';
+        document.getElementById('confirmText').textContent = text || '';
+        const yesBtn = document.getElementById('confirmYes');
+        const noBtn = document.getElementById('confirmNo');
+        yesBtn.textContent = yes || '네';
+        noBtn.textContent = no || '아니요';
+        const done = (v) => {
+          modal.classList.remove('open');
+          yesBtn.onclick = null; noBtn.onclick = null;
+          resolve(v);
+        };
+        yesBtn.onclick = () => done(true);
+        noBtn.onclick = () => done(false);
+        modal.classList.add('open');
+      });
     }
 
     // ==========================================
@@ -859,6 +966,8 @@
     });
 
     document.addEventListener('click', function(e) {
+      // 확인 창·설명 창 안에서 누른 것은 목록 닫기 대상이 아님
+      if (e.target.closest && e.target.closest('#confirmModal, #capModal')) return;
       if (!document.getElementById('workerFieldWrap').contains(e.target)) closeWorkerList();
       if (!document.getElementById('siteFieldWrap').contains(e.target)) siteListEl.style.display = 'none';
     });
@@ -1499,7 +1608,7 @@
       try {
         // 같은 내용으로 다시 누른 경우 → 폴더/시트 기록을 새로 만들지 않고 이어서 업로드
         if (!uploadSession || uploadSession.signature !== signature) {
-          statusText.textContent = '현장 폴더 생성 및 특이사항 기록 중...';
+          statusText.textContent = `[${selectedWorker}] 이름으로 제출 중... 현장 폴더 생성 및 특이사항 기록`;
           barFill.style.width = '0%';
           const meta = await api('initSubmission', {
             workerName: selectedWorker, siteName: selectedSite, photoCount: total, notes
