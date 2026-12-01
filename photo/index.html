@@ -107,7 +107,7 @@
     /* 보관 사진 미리보기 */
     .preview-box { display: none; margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; }
     .preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: #059669; }
-    .clear-btn { padding: 4px 10px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .clear-btn { padding: 4px 10px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex: 0 0 auto; margin-left: 8px; }
     .thumb-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 210px; overflow-y: auto; }
     .thumb-item { position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; border: 1px solid #e2e8f0; background: #e2e8f0; }
     .thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -115,6 +115,27 @@
       content: '✓'; position: absolute; left: 3px; bottom: 3px; width: 18px; height: 18px; border-radius: 50%;
       background: #059669; color: #fff; font-size: 12px; line-height: 18px; text-align: center; font-weight: 700;
     }
+    .thumb-item { cursor: pointer; }
+    .thumb-cap {
+      position: absolute; right: 3px; bottom: 3px; padding: 1px 5px; border-radius: 6px;
+      background: #2563eb; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px;
+    }
+    .thumb-tip { font-size: 12px; color: #64748b; margin-top: 8px; text-align: center; }
+
+    /* 사진 설명 입력창 */
+    .cap-modal { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(2, 6, 23, 0.82); padding: 14px; overflow-y: auto; }
+    .cap-modal.open { display: flex; align-items: flex-start; justify-content: center; }
+    .cap-box { width: 100%; max-width: 520px; background: #fff; border-radius: 14px; padding: 14px; margin-top: calc(6px + env(safe-area-inset-top)); }
+    .cap-box img { display: block; width: 100%; max-height: 42vh; object-fit: contain; background: #0f172a; border-radius: 10px; }
+    .cap-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 12px 0 6px; }
+    .cap-help { font-size: 12px; color: #64748b; margin-bottom: 8px; line-height: 1.5; }
+    #capInput { min-height: 96px; }
+    .cap-count { text-align: right; font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    .cap-actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 12px; }
+    .cap-btn { padding: 13px 8px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; background: #e2e8f0; color: #334155; }
+    .cap-btn.primary { background: #2563eb; color: #fff; }
+    .cap-btn.danger { background: #fee2e2; color: #dc2626; }
+
     .thumb-del {
       position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
       background: rgba(15, 23, 42, 0.78); color: #fff; border: none; border-radius: 50%;
@@ -287,6 +308,7 @@
             <button type="button" class="clear-btn" onclick="clearAllPhotos(true)">전체 비우기</button>
           </div>
           <div id="thumbGrid" class="thumb-grid"></div>
+          <div class="thumb-tip">사진을 누르면 설명을 붙이거나 크게 볼 수 있습니다</div>
         </div>
       </div>
 
@@ -315,6 +337,22 @@
     </div>
   </div>
 
+  <!-- ===== 사진 설명 입력창 ===== -->
+  <div id="capModal" class="cap-modal">
+    <div class="cap-box">
+      <img id="capImg" alt="">
+      <div class="cap-title">사진 설명</div>
+      <div class="cap-help">입력한 설명은 사진 아래에 글씨로 함께 저장되고, 드라이브와 '사진설명' 시트에도 기록됩니다.</div>
+      <textarea id="capInput" maxlength="200" placeholder="예: B2 집수정 유충 발생 지점"></textarea>
+      <div class="cap-count"><span id="capCount">0</span> / 200</div>
+      <div class="cap-actions">
+        <button type="button" class="cap-btn danger" onclick="deleteFromCaption()">사진 삭제</button>
+        <button type="button" class="cap-btn" onclick="closeCaption()">닫기</button>
+        <button type="button" class="cap-btn primary" onclick="saveCaption()">설명 저장</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== 연속 촬영 전체화면 ===== -->
   <div id="camOverlay" class="cam-overlay">
     <div class="cam-top">
@@ -339,8 +377,8 @@
       </div>
     </div>
     <div class="cam-bottom">
-      <button type="button" id="camLast" class="cam-last" onclick="deleteLastCaptured()">
-        <span class="cam-last-hint" id="camLastHint" style="display:none;">탭: 방금 사진 삭제</span>
+      <button type="button" id="camLast" class="cam-last" onclick="openLastCaptured()">
+        <span class="cam-last-hint" id="camLastHint" style="display:none;">탭: 설명·삭제</span>
       </button>
       <button type="button" id="shutterBtn" class="shutter-btn" onclick="capturePhoto()" aria-label="촬영"></button>
       <button type="button" class="cam-close-btn" onclick="closeCamera()">촬영 종료</button>
@@ -587,13 +625,30 @@
       return safeStore(async () => {
         const data = await photo.blob.arrayBuffer();
         await idb('photos', 'readwrite', st => st.put({
-          id: photo.id, source: photo.source, type: photo.blob.type || 'image/jpeg', data, createdAt: Date.now()
+          id: photo.id, source: photo.source, type: photo.blob.type || 'image/jpeg', data,
+          caption: photo.caption || '', takenAt: photo.takenAt || Date.now(), createdAt: Date.now()
         }));
         // 저장하는 사이에 사용자가 지웠다면 저장본도 삭제
         if (!photos.some(p => p.id === photo.id)) {
           await idb('photos', 'readwrite', st => st.delete(photo.id));
         }
       });
+    }
+
+    // 설명만 바뀐 경우: 저장된 기록의 설명 칸만 갱신
+    function persistCaption(photo) {
+      return safeStore(() => openDB().then(db => new Promise((resolve, reject) => {
+        const tx = db.transaction('photos', 'readwrite');
+        const st = tx.objectStore('photos');
+        const g = st.get(photo.id);
+        g.onsuccess = () => {
+          const r = g.result;
+          if (r) { r.caption = photo.caption || ''; st.put(r); }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      })));
     }
 
     function unpersistPhoto(id) {
@@ -643,7 +698,8 @@
         const restored = (records || []).map(r => {
           const blob = new Blob([r.data], { type: r.type || 'image/jpeg' });
           lastIssuedId = Math.max(lastIssuedId, r.id);
-          return { id: r.id, source: r.source, blob, url: URL.createObjectURL(blob) };
+          return { id: r.id, source: r.source, blob, url: URL.createObjectURL(blob),
+                   caption: r.caption || '', takenAt: r.takenAt || r.createdAt || r.id };
         });
 
         if (restored.length) {
@@ -1079,13 +1135,57 @@
       }, 'image/jpeg', JPEG_QUALITY);
     }
 
-    function deleteLastCaptured() {
-      if (camSessionIds.length === 0) return;
-      if (!confirm('방금 찍은 사진을 삭제할까요?')) return;
-      const lastId = camSessionIds.pop();
-      removePhoto(lastId);
-      updateCamUI();
+    // 촬영 화면 왼쪽 아래 사진: 설명 붙이기 / 삭제
+    function openLastCaptured() {
+      const lastId = camSessionIds[camSessionIds.length - 1];
+      if (lastId) openCaption(lastId);
     }
+
+    // ==========================================
+    // 사진 설명 입력창
+    // ==========================================
+    const capModal = document.getElementById('capModal');
+    const capImg = document.getElementById('capImg');
+    const capInput = document.getElementById('capInput');
+    const capCount = document.getElementById('capCount');
+    let capPhotoId = null;
+
+    function openCaption(id) {
+      const photo = photos.find(p => p.id === id);
+      if (!photo) return;
+      capPhotoId = id;
+      capImg.src = photo.url;
+      capInput.value = photo.caption || '';
+      capInput.readOnly = isUploading;
+      capCount.textContent = capInput.value.length;
+      capModal.classList.add('open');
+    }
+
+    function closeCaption() {
+      capModal.classList.remove('open');
+      capPhotoId = null;
+      capInput.blur();
+    }
+
+    function saveCaption() {
+      const photo = photos.find(p => p.id === capPhotoId);
+      if (photo && !isUploading) {
+        photo.caption = capInput.value.trim().slice(0, 200);
+        persistCaption(photo);
+      }
+      closeCaption();
+      if (camOpen) updateCamUI(); else renderPhotoPreviews();
+    }
+
+    function deleteFromCaption() {
+      if (isUploading || capPhotoId == null) return;
+      if (!confirm('이 사진을 삭제할까요?')) return;
+      removePhoto(capPhotoId);
+      closeCaption();
+      if (camOpen) updateCamUI(); else renderPhotoPreviews();
+    }
+
+    capInput.addEventListener('input', () => { capCount.textContent = capInput.value.length; });
 
     function updateCamUI() {
       camCountPill.textContent = `${photos.length}장 보관`;
@@ -1132,7 +1232,7 @@
         pendingJobs++;
         try {
           const blob = await resizeImageFile(files[i], MAX_SIZE, JPEG_QUALITY);
-          addPhoto('gallery', blob);
+          addPhoto('gallery', blob, files[i].lastModified || Date.now());
         } catch (err) {
           console.error('갤러리 이미지 처리 오류:', err);
           failed++;
@@ -1150,8 +1250,8 @@
     // ==========================================
     // 보관 사진 관리
     // ==========================================
-    function addPhoto(source, blob) {
-      const photo = { id: newPhotoId(), source, blob, url: URL.createObjectURL(blob) };
+    function addPhoto(source, blob, takenAt) {
+      const photo = { id: newPhotoId(), source, blob, url: URL.createObjectURL(blob), caption: '', takenAt: takenAt || Date.now() };
       photos.push(photo);
       onPhotosChanged();
       persistPhoto(photo);
@@ -1163,6 +1263,7 @@
       if (idx === -1) return;
       URL.revokeObjectURL(photos[idx].url);
       photos.splice(idx, 1);
+      camSessionIds = camSessionIds.filter(x => x !== id);
       onPhotosChanged();
       unpersistPhoto(id);
     }
@@ -1202,7 +1303,9 @@
 
       const camCount = photos.filter(p => p.source === 'camera').length;
       box.style.display = 'block';
-      summary.textContent = `보관 중인 사진: 총 ${total}장 (촬영 ${camCount} · 갤러리 ${total - camCount})`;
+      const capCount = photos.filter(p => p.caption).length;
+      summary.textContent = `보관 중인 사진: 총 ${total}장 (촬영 ${camCount} · 갤러리 ${total - camCount}` +
+        (capCount ? ` · 설명 ${capCount})` : ')');
 
       const doneIds = uploadSession ? uploadSession.doneIds : null;
       photos.forEach(p => {
@@ -1216,13 +1319,21 @@
         btn.type = 'button';
         btn.className = 'thumb-del';
         btn.textContent = '×';
-        btn.onclick = function() {
+        btn.onclick = function(e) {
+          e.stopPropagation();
           if (isUploading) return;
           removePhoto(p.id);
           renderPhotoPreviews();
         };
+        wrap.onclick = () => openCaption(p.id);
         wrap.appendChild(img);
         wrap.appendChild(btn);
+        if (p.caption) {
+          const cap = document.createElement('span');
+          cap.className = 'thumb-cap';
+          cap.textContent = '설명';
+          wrap.appendChild(cap);
+        }
         grid.appendChild(wrap);
       });
     }
@@ -1252,6 +1363,80 @@
       });
     }
 
+    // ==========================================
+    // 사진 아래에 설명 띠를 붙인 새 이미지 만들기 (원본 사진은 가리지 않음)
+    // ==========================================
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function formatTaken(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    // 한글은 띄어쓰기 없이도 줄바꿈되도록 글자 단위로 나눔
+    function wrapText(ctx, text, maxWidth, maxLines) {
+      const lines = [];
+      String(text).split(/\r?\n/).forEach(para => {
+        let line = '';
+        for (const ch of para) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = ch.trim() ? ch : '';
+          } else {
+            line = test;
+          }
+        }
+        lines.push(line);
+      });
+      if (lines.length > maxLines) {
+        const cut = lines.slice(0, maxLines);
+        let last = cut[maxLines - 1];
+        while (last && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+        cut[maxLines - 1] = last + '…';
+        return cut;
+      }
+      return lines;
+    }
+
+    async function stampCaption(blob, caption, siteName, takenAt) {
+      const img = await loadImage(blob);
+      const w = img.width, h = img.height;
+      const fontSize = Math.max(18, Math.round(w * 0.034));
+      const subSize = Math.max(14, Math.round(fontSize * 0.72));
+      const padding = Math.round(fontSize * 0.75);
+      const lineH = Math.round(fontSize * 1.38);
+      const fontMain = `bold ${fontSize}px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
+      const fontSub = `${subSize}px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = fontMain;
+      const lines = wrapText(ctx, caption, w - padding * 2, 4);
+      const bandH = padding * 2 + lines.length * lineH + Math.round(subSize * 1.6);
+
+      canvas.width = w;
+      canvas.height = h + bandH;
+      ctx.drawImage(img, 0, 0, w, h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, h, w, bandH);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(0, h, w, Math.max(3, Math.round(fontSize * 0.12)));
+
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = fontMain;
+      lines.forEach((line, i) => ctx.fillText(line, padding, h + padding + i * lineH));
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = fontSub;
+      const sub = `${siteName || ''}  ·  ${formatTaken(takenAt)}`;
+      ctx.fillText(sub, padding, h + padding + lines.length * lineH + Math.round(subSize * 0.25));
+
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error('설명 새기기 실패')), 'image/jpeg', JPEG_QUALITY);
+      });
+    }
+
     function blobToBase64(blob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1264,10 +1449,10 @@
     // ==========================================
     // 6. 제출 → 한 번에 업로드 (실패하거나 창이 닫혀도 남은 사진만 이어올리기)
     // ==========================================
-    async function uploadWithRetry(folderId, fileName, base64Data, maxRetries = 2) {
+    async function uploadWithRetry(folderId, fileName, base64Data, extra = {}, maxRetries = 2) {
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
-          return await api('uploadSinglePhoto', { folderId, fileName, base64Data });
+          return await api('uploadSinglePhoto', Object.assign({ folderId, fileName, base64Data }, extra));
         } catch (err) {
           if (attempt === maxRetries || err.code === 'BAD_CODE') throw err;
           await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
@@ -1344,8 +1529,14 @@
             const { photo, seq } = queue[cursor++];
             const fileName = `${meta.siteName}_${meta.dateTimeTag}_${meta.workerName}_${String(seq).padStart(3, '0')}.jpg`;
             try {
-              const base64Data = await blobToBase64(photo.blob);
-              await uploadWithRetry(meta.folderId, fileName, base64Data);
+              const caption = (photo.caption || '').trim();
+              const blobToSend = caption
+                ? await stampCaption(photo.blob, caption, meta.siteName, photo.takenAt)
+                : photo.blob;
+              const base64Data = await blobToBase64(blobToSend);
+              await uploadWithRetry(meta.folderId, fileName, base64Data, {
+                caption, siteName: meta.siteName, workerName: meta.workerName
+              });
               doneIds.add(photo.id);
               updateProgress();
               saveSession();

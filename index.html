@@ -66,7 +66,8 @@
       { icon: '📸', title: '현장 사진 업로드',        desc: '연속 촬영 후 특이사항과 함께 한 번에 업로드', href: 'photo/',        ready: true  },
       { icon: '🏭', title: 'HL곤지암 물류센터 점검',   desc: 'CLEAR ZONE 현장 점검 기록',                   href: 'hl-gonjiam/',   ready: false },
       { icon: '🚚', title: '신세계 평택 물류센터',     desc: '물류센터 현장 점검 기록',                     href: 'sf-pyeongtaek/', ready: false },
-      { icon: '📦', title: '신세계 용인 물류센터',     desc: '물류센터 현장 점검 기록',                     href: 'sf-yongin/',    ready: false }
+      { icon: '📦', title: '신세계 용인 물류센터',     desc: '물류센터 현장 점검 기록',                     href: 'sf-yongin/',    ready: false },
+      { icon: '🗂️', title: '작업 기록 보기',           desc: '제출된 사진·특이사항 열람 (지정된 사람만)',   href: 'view/',         ready: true, viewOnly: true }
     ];
 
     // 공유 링크(https://app.esipm.com/#code=접속코드)로 들어오면 코드를 저장해 두고
@@ -81,8 +82,12 @@
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     })();
 
+    // 열람 코드를 받은 사람에게만 '작업 기록 보기'를 보여 줌
+    let hasViewCode = false;
+    try { hasViewCode = !!localStorage.getItem('fieldViewCode'); } catch (e) {}
+
     const menuEl = document.getElementById('menu');
-    MENU.forEach(m => {
+    MENU.filter(m => !m.viewOnly || hasViewCode).forEach(m => {
       const el = document.createElement(m.ready ? 'a' : 'div');
       el.className = 'item' + (m.ready ? '' : ' disabled');
       if (m.ready) el.href = m.href;

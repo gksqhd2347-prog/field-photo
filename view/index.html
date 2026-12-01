@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0B5D54">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="작업기록">
+  <title>작업 기록 보기</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 14px; background: #f1f5f9; color: #1e293b; }
+    .container { max-width: 560px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    .back-link { display: inline-block; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: #0B5D54; text-decoration: none; background: none; border: none; padding: 0; cursor: pointer; }
+    h2 { margin: 0 0 4px; font-size: 20px; color: #0f172a; }
+    .sub { font-size: 13px; color: #64748b; margin-bottom: 14px; }
+    .btn { width: 100%; padding: 14px; background: #2563eb; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .btn.light { background: #e2e8f0; color: #334155; }
+    .btn:disabled { background: #94a3b8; }
+    .muted { font-size: 13px; color: #94a3b8; text-align: center; padding: 24px 8px; line-height: 1.6; }
+    .error { font-size: 13px; color: #dc2626; font-weight: 600; min-height: 20px; margin: 6px 0; text-align: center; }
+
+    /* 열람 코드 */
+    .gate { text-align: center; }
+    .gate p { font-size: 14px; color: #475569; line-height: 1.6; margin: 0 0 14px; }
+    .gate input { width: 100%; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 17px; text-align: center; outline: none; }
+    .gate input:focus { border-color: #2563eb; }
+
+    /* 필터 */
+    .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .filters select { width: 100%; padding: 11px 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: #0f172a; }
+    .filters .wide { grid-column: 1 / -1; }
+    .result-count { font-size: 12px; color: #64748b; margin: 4px 2px 8px; }
+
+    /* 목록 */
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item { background: #fff; border-radius: 12px; padding: 14px; border: 1.5px solid #e2e8f0; cursor: pointer; }
+    .item:active { border-color: #0B5D54; background: #f0fdfa; }
+    .item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .item-site { font-size: 15px; font-weight: 700; color: #0f172a; }
+    .item-count { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #059669; background: #ecfdf5; padding: 3px 8px; border-radius: 99px; }
+    .item-meta { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .item-notes { font-size: 13px; color: #334155; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+    /* 상세 */
+    .detail-meta { font-size: 13px; color: #475569; line-height: 1.7; margin-bottom: 10px; }
+    .notes-box { white-space: pre-wrap; font-size: 14px; line-height: 1.6; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+    .section-title { font-size: 14px; font-weight: 700; color: #334155; margin: 6px 0 8px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .thumb { position: relative; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden; background: #e2e8f0; cursor: pointer; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .noimg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #64748b; }
+    .thumb .cap { position: absolute; right: 3px; bottom: 3px; padding: 1px 5px; border-radius: 6px; background: #2563eb; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; }
+    .more-btn { margin-top: 10px; }
+    .drive-link { display: block; text-align: center; margin-top: 14px; font-size: 12px; color: #64748b; }
+
+    /* 사진 크게 보기 */
+    .viewer { display: none; position: fixed; inset: 0; z-index: 1000; background: #000; color: #fff; flex-direction: column; }
+    .viewer.open { display: flex; }
+    .viewer-top { display: flex; justify-content: space-between; align-items: center; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; font-size: 13px; background: rgba(0,0,0,0.6); }
+    .viewer-close { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .viewer-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+    .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .viewer-loading { position: absolute; font-size: 14px; color: #cbd5e1; }
+    .viewer-cap { padding: 12px 16px; font-size: 14px; line-height: 1.5; background: #0f172a; min-height: 20px; white-space: pre-wrap; }
+    .viewer-cap:empty { display: none; }
+    .viewer-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: rgba(0,0,0,0.6); }
+    .viewer-nav button { padding: 13px; border: 1.5px solid #475569; border-radius: 10px; background: #1e293b; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .viewer-nav button:disabled { opacity: 0.35; }
+
+    .code-reset { display: block; margin: 18px auto 0; background: none; border: none; color: #94a3b8; font-size: 12px; text-decoration: underline; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 열람 코드 입력 -->
+    <div id="gateScreen" class="card gate" style="display:none;">
+      <a href="../" class="back-link">← 전체 메뉴</a>
+      <h2>🔒 열람 코드</h2>
+      <p>작업 기록 보기는 지정된 사람만 이용할 수 있습니다.<br>안내받은 열람 코드를 입력해 주세요.</p>
+      <input type="text" id="codeInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="열람 코드">
+      <div id="gateError" class="error"></div>
+      <button type="button" id="gateBtn" class="btn" onclick="submitViewCode()">확인</button>
+    </div>
+
+    <!-- 목록 -->
+    <div id="listScreen" style="display:none;">
+      <div class="card">
+        <a href="../" class="back-link">← 전체 메뉴</a>
+        <h2>작업 기록 보기</h2>
+        <div class="sub">제출된 현장 사진과 특이사항을 확인합니다. (보기 전용)</div>
+
+        <div class="filters">
+          <select id="daysSelect" onchange="loadList()">
+            <option value="7">최근 7일</option>
+            <option value="30" selected>최근 30일</option>
+            <option value="60">최근 60일</option>
+            <option value="90">최근 90일</option>
+          </select>
+          <select id="workerSelect" onchange="renderList()"><option value="">작업자 전체</option></select>
+          <select id="siteSelect" class="wide" onchange="renderList()"><option value="">현장 전체</option></select>
+        </div>
+        <div id="resultCount" class="result-count"></div>
+        <div id="list" class="list"></div>
+        <button type="button" class="code-reset" onclick="resetViewCode()">열람 코드 다시 입력</button>
+      </div>
+    </div>
+
+    <!-- 상세 -->
+    <div id="detailScreen" class="card" style="display:none;">
+      <button type="button" class="back-link" onclick="showList()">← 목록으로</button>
+      <h2 id="dSite"></h2>
+      <div id="dMeta" class="detail-meta"></div>
+      <div id="dNotesWrap">
+        <div class="section-title">특이사항</div>
+        <div id="dNotes" class="notes-box"></div>
+      </div>
+      <div class="section-title" id="dPhotoTitle">사진</div>
+      <div id="dGrid" class="grid"></div>
+      <div id="dStatus" class="muted" style="display:none;"></div>
+      <button type="button" id="dMore" class="btn light more-btn" style="display:none;" onclick="loadMorePhotos()">사진 더 보기</button>
+      <a id="dDrive" class="drive-link" target="_blank" rel="noopener">구글 드라이브 폴더에서 열기 (권한 있는 계정만)</a>
+    </div>
+
+    <!-- 처음 로딩 / 오류 -->
+    <div id="loadingScreen" class="card"><div class="muted">불러오는 중...</div></div>
+    <div id="errorScreen" class="card" style="display:none;">
+      <a href="../" class="back-link">← 전체 메뉴</a>
+      <div id="errorText" class="muted"></div>
+      <button type="button" class="btn" onclick="location.reload()">다시 시도</button>
+    </div>
+  </div>
+
+  <!-- 사진 크게 보기 -->
+  <div id="viewer" class="viewer">
+    <div class="viewer-top">
+      <span id="vIndex"></span>
+      <button type="button" class="viewer-close" onclick="closeViewer()">닫기</button>
+    </div>
+    <div class="viewer-stage">
+      <div id="vLoading" class="viewer-loading">사진 불러오는 중...</div>
+      <img id="vImg" alt="">
+    </div>
+    <div id="vCap" class="viewer-cap"></div>
+    <div class="viewer-nav">
+      <button type="button" id="vPrev" onclick="stepViewer(-1)">‹ 이전</button>
+      <button type="button" id="vNext" onclick="stepViewer(1)">다음 ›</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ★ 사진 앱과 같은 Apps Script 웹 앱 주소
+    // ==========================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbx4OGCHiF7spWhXno0lozdX3QhjmistupbMX6zAvTIl6wbiF48Abt6dXXsZwPsIig/exec';
+
+    const VIEW_KEY = 'fieldViewCode';
+    const PAGE_SIZE = 12;
+
+    let viewCode = '';
+    let allItems = [];
+    let current = null;        // 지금 보고 있는 제출 건
+    let loadedPhotos = [];     // 상세에서 불러온 사진 목록
+    let totalPhotos = 0;
+    let loadingPhotos = false;
+    let viewerIndex = 0;
+    const fullCache = new Map();
+
+    // ---------- 서버 통신 ----------
+    async function api(action, payload = {}, timeoutMs = 90000) {
+      const controller = ('AbortController' in window) ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      let res;
+      try {
+        res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ action, viewCode }, payload)),
+          redirect: 'follow',
+          signal: controller ? controller.signal : undefined
+        });
+      } catch (err) {
+        throw new Error(err && err.name === 'AbortError' ? '응답 시간이 초과되었습니다' : '인터넷 연결을 확인해 주세요');
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (!res.ok) throw new Error(`서버 응답 오류 (${res.status})`);
+      let data;
+      try { data = await res.json(); } catch (e) { throw new Error('서버 응답을 읽을 수 없습니다'); }
+      if (!data.ok) {
+        const e = new Error(data.error || '서버 오류');
+        e.code = data.errorCode || '';
+        throw e;
+      }
+      return data;
+    }
+
+    function show(id) {
+      ['gateScreen', 'listScreen', 'detailScreen', 'loadingScreen', 'errorScreen'].forEach(s => {
+        document.getElementById(s).style.display = (s === id) ? 'block' : 'none';
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function handleError(err) {
+      console.error(err);
+      if (err.code === 'BAD_VIEW_CODE') {
+        try { localStorage.removeItem(VIEW_KEY); } catch (e) {}
+        viewCode = '';
+        document.getElementById('gateError').textContent = '열람 코드가 맞지 않거나 변경되었습니다.';
+        show('gateScreen');
+        return;
+      }
+      document.getElementById('errorText').textContent = `불러오지 못했습니다. (${err.message})`;
+      show('errorScreen');
+    }
+
+    // ---------- 시작 ----------
+    window.onload = function() {
+      try { viewCode = localStorage.getItem(VIEW_KEY) || ''; } catch (e) {}
+      if (!viewCode) { show('gateScreen'); return; }
+      loadList();
+    };
+
+    async function submitViewCode() {
+      const code = document.getElementById('codeInput').value.trim();
+      const errEl = document.getElementById('gateError');
+      if (!code) { errEl.textContent = '열람 코드를 입력해 주세요.'; return; }
+      errEl.textContent = '';
+      const btn = document.getElementById('gateBtn');
+      btn.disabled = true;
+      viewCode = code;
+      try {
+        await api('viewCheck', {}, 30000);
+        try { localStorage.setItem(VIEW_KEY, code); } catch (e) {}
+        loadList();
+      } catch (err) {
+        handleError(err);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    document.getElementById('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitViewCode(); });
+
+    function resetViewCode() {
+      try { localStorage.removeItem(VIEW_KEY); } catch (e) {}
+      viewCode = '';
+      document.getElementById('codeInput').value = '';
+      document.getElementById('gateError').textContent = '';
+      show('gateScreen');
+    }
+
+    // ---------- 목록 ----------
+    async function loadList() {
+      show('loadingScreen');
+      try {
+        const days = document.getElementById('daysSelect').value;
+        const data = await api('viewList', { days }, 60000);
+        allItems = data.items || [];
+        fillFilter('workerSelect', '작업자 전체', allItems.map(i => i.worker));
+        fillFilter('siteSelect', '현장 전체', allItems.map(i => i.site));
+        renderList();
+        show('listScreen');
+      } catch (err) {
+        handleError(err);
+      }
+    }
+
+    function fillFilter(id, allLabel, values) {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      const uniq = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ko'));
+      sel.innerHTML = '';
+      const opt0 = document.createElement('option');
+      opt0.value = ''; opt0.textContent = allLabel;
+      sel.appendChild(opt0);
+      uniq.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = v;
+        sel.appendChild(o);
+      });
+      sel.value = uniq.includes(prev) ? prev : '';
+    }
+
+    function filteredItems() {
+      const w = document.getElementById('workerSelect').value;
+      const s = document.getElementById('siteSelect').value;
+      return allItems.filter(i => (!w || i.worker === w) && (!s || i.site === s));
+    }
+
+    function renderList() {
+      const list = document.getElementById('list');
+      const items = filteredItems();
+      list.innerHTML = '';
+      document.getElementById('resultCount').textContent = `${items.length}건`;
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'muted';
+        empty.textContent = '해당 기간에 제출된 기록이 없습니다.';
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'item';
+        const top = document.createElement('div'); top.className = 'item-top';
+        const site = document.createElement('div'); site.className = 'item-site'; site.textContent = item.site;
+        const cnt = document.createElement('div'); cnt.className = 'item-count'; cnt.textContent = `사진 ${item.count}장`;
+        top.appendChild(site); top.appendChild(cnt);
+        const meta = document.createElement('div'); meta.className = 'item-meta'; meta.textContent = `${item.time} · ${item.worker}`;
+        el.appendChild(top); el.appendChild(meta);
+        if (item.notes) {
+          const n = document.createElement('div'); n.className = 'item-notes'; n.textContent = item.notes;
+          el.appendChild(n);
+        }
+        el.onclick = () => openDetail(item);
+        list.appendChild(el);
+      });
+    }
+
+    function showList() { show('listScreen'); }
+
+    // ---------- 상세 ----------
+    function openDetail(item) {
+      current = item;
+      loadedPhotos = [];
+      totalPhotos = 0;
+      document.getElementById('dSite').textContent = item.site;
+      document.getElementById('dMeta').textContent = `${item.time} · 작업자 ${item.worker} · 사진 ${item.count}장`;
+      document.getElementById('dNotesWrap').style.display = item.notes ? 'block' : 'none';
+      document.getElementById('dNotes').textContent = item.notes || '';
+      document.getElementById('dGrid').innerHTML = '';
+      document.getElementById('dMore').style.display = 'none';
+      document.getElementById('dDrive').href = item.folderUrl;
+      show('detailScreen');
+      loadMorePhotos();
+    }
+
+    async function loadMorePhotos() {
+      if (loadingPhotos || !current) return;
+      loadingPhotos = true;
+      const item = current;
+      const status = document.getElementById('dStatus');
+      const more = document.getElementById('dMore');
+      status.style.display = 'block';
+      status.textContent = '사진 불러오는 중...';
+      more.style.display = 'none';
+      try {
+        const data = await api('viewPhotos', { folderId: item.folderId, prefix: item.prefix, offset: loadedPhotos.length, limit: PAGE_SIZE });
+        if (current !== item) return;   // 그사이 다른 건을 열었으면 무시
+        totalPhotos = data.total;
+        const startIdx = loadedPhotos.length;
+        loadedPhotos = loadedPhotos.concat(data.photos);
+        appendThumbs(data.photos, startIdx);
+        document.getElementById('dPhotoTitle').textContent = `사진 (${totalPhotos}장)`;
+        if (totalPhotos === 0) {
+          status.textContent = '이 기록에는 올라간 사진이 없습니다.';
+        } else {
+          status.style.display = 'none';
+        }
+        more.textContent = '사진 더 보기';
+        more.style.display = loadedPhotos.length < totalPhotos ? 'block' : 'none';
+      } catch (err) {
+        if (err.code === 'BAD_VIEW_CODE') return handleError(err);
+        status.textContent = `사진을 불러오지 못했습니다. (${err.message})`;
+        more.textContent = '다시 시도';
+        more.style.display = 'block';
+      } finally {
+        loadingPhotos = false;
+      }
+    }
+
+    function appendThumbs(photos, startIdx) {
+      const grid = document.getElementById('dGrid');
+      photos.forEach((p, i) => {
+        const el = document.createElement('div');
+        el.className = 'thumb';
+        if (p.thumb) {
+          const img = document.createElement('img');
+          img.src = `data:${p.thumbType || 'image/png'};base64,${p.thumb}`;
+          img.alt = p.name;
+          el.appendChild(img);
+        } else {
+          const n = document.createElement('div'); n.className = 'noimg'; n.textContent = '눌러서 보기';
+          el.appendChild(n);
+        }
+        if (p.caption) {
+          const c = document.createElement('span'); c.className = 'cap'; c.textContent = '설명';
+          el.appendChild(c);
+        }
+        el.onclick = () => openViewer(startIdx + i);
+        grid.appendChild(el);
+      });
+    }
+
+    // ---------- 사진 크게 보기 ----------
+    const viewer = document.getElementById('viewer');
+    const vImg = document.getElementById('vImg');
+
+    function openViewer(idx) {
+      viewer.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      showViewerPhoto(idx);
+    }
+
+    function closeViewer() {
+      viewer.classList.remove('open');
+      document.body.style.overflow = '';
+      vImg.removeAttribute('src');
+    }
+
+    async function stepViewer(delta) {
+      const next = viewerIndex + delta;
+      if (next < 0 || next >= totalPhotos) return;
+      if (next >= loadedPhotos.length) {
+        await loadMorePhotos();
+        if (next >= loadedPhotos.length) return;
+      }
+      showViewerPhoto(next);
+    }
+
+    async function showViewerPhoto(idx) {
+      viewerIndex = idx;
+      const p = loadedPhotos[idx];
+      if (!p) return;
+      document.getElementById('vIndex').textContent = `${idx + 1} / ${totalPhotos}`;
+      document.getElementById('vCap').textContent = p.caption || '';
+      document.getElementById('vPrev').disabled = idx <= 0;
+      document.getElementById('vNext').disabled = idx >= totalPhotos - 1;
+      const loading = document.getElementById('vLoading');
+
+      // 원본을 받기 전까지 썸네일을 먼저 보여 줌
+      vImg.src = p.thumb ? `data:${p.thumbType || 'image/png'};base64,${p.thumb}` : '';
+      if (fullCache.has(p.id)) {
+        vImg.src = fullCache.get(p.id);
+        loading.style.display = 'none';
+        return;
+      }
+      loading.style.display = 'block';
+      loading.textContent = '사진 불러오는 중...';
+      try {
+        const data = await api('viewPhoto', { fileId: p.id });
+        const src = `data:${data.type};base64,${data.data}`;
+        fullCache.set(p.id, src);
+        if (viewerIndex === idx) {
+          vImg.src = src;
+          loading.style.display = 'none';
+        }
+      } catch (err) {
+        if (err.code === 'BAD_VIEW_CODE') { closeViewer(); return handleError(err); }
+        if (viewerIndex === idx) loading.textContent = `사진을 불러오지 못했습니다. (${err.message})`;
+      }
+    }
+  </script>
+</body>
+</html>
