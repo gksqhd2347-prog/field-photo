@@ -147,6 +147,51 @@
     .cap-btn.primary { background: #2563eb; color: #fff; }
     .cap-btn.danger { background: #fee2e2; color: #dc2626; }
 
+    /* 작업 구분 (정기 / 긴급 / 특별) */
+    .worktype-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .worktype-btn {
+      padding: 12px 4px; border: 2px solid #cbd5e1; border-radius: 10px; background: #fff;
+      font-size: 15px; font-weight: 700; color: #475569; cursor: pointer;
+    }
+    .worktype-btn.on[data-type="정기작업"] { border-color: #2563eb; background: #2563eb; color: #fff; }
+    .worktype-btn.on[data-type="긴급출동"] { border-color: #dc2626; background: #dc2626; color: #fff; }
+    .worktype-btn.on[data-type="특별작업"] { border-color: #d97706; background: #d97706; color: #fff; }
+    .worktype-help { font-size: 12px; color: #64748b; margin-top: 6px; }
+
+    /* 사진 크게 보기 */
+    #capModal { z-index: 10002; }
+    .pv { display: none; position: fixed; inset: 0; z-index: 10001; background: #000; color: #fff; flex-direction: column; }
+    .pv.open { display: flex; }
+    .pv-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; font-size: 14px; background: rgba(0,0,0,0.6); }
+    .pv-close { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .pv-done { font-size: 12px; color: #86efac; margin-left: 6px; }
+    .pv-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; touch-action: none; }
+    .pv-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain;
+      transform-origin: center center; will-change: transform;
+      user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+    }
+    .pv-stage img.animate { transition: transform 0.2s ease-out; }
+    .pv-hint {
+      position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.75); color: #e2e8f0; font-size: 12px; padding: 6px 12px; border-radius: 99px;
+      pointer-events: none; transition: opacity 0.4s; white-space: nowrap;
+    }
+    .pv-hint.hide { opacity: 0; }
+    .pv-reset {
+      position: absolute; right: 12px; top: 12px; z-index: 2; display: none;
+      background: rgba(15, 23, 42, 0.75); color: #fff; border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pv-reset.show { display: block; }
+    .pv-cap { padding: 12px 16px; font-size: 14px; line-height: 1.5; background: #0f172a; white-space: pre-wrap; }
+    .pv-cap:empty { display: none; }
+    .pv-nav { display: grid; grid-template-columns: 1fr 1.2fr 1fr 1fr; gap: 6px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); background: rgba(0,0,0,0.6); }
+    .pv-nav button { padding: 13px 4px; border: 1.5px solid #475569; border-radius: 10px; background: #1e293b; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .pv-nav button:disabled { opacity: 0.35; }
+    .pv-nav .act { background: #2563eb; border-color: #2563eb; }
+    .pv-nav .del { background: #7f1d1d; border-color: #7f1d1d; }
+
     .thumb-del {
       position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
       background: rgba(15, 23, 42, 0.78); color: #fff; border: none; border-radius: 50%;
@@ -299,6 +344,12 @@
           <button type="button" id="siteClearBtn" class="site-clear-btn" onclick="clearSelectedSite()">✕</button>
         </div>
         <div id="siteList" class="site-list"></div>
+        <div class="worktype-group" id="workTypeGroup">
+          <button type="button" class="worktype-btn on" data-type="정기작업" onclick="selectWorkType('정기작업')">정기작업</button>
+          <button type="button" class="worktype-btn" data-type="긴급출동" onclick="selectWorkType('긴급출동')">🚨 긴급출동</button>
+          <button type="button" class="worktype-btn" data-type="특별작업" onclick="selectWorkType('특별작업')">⭐ 특별작업</button>
+        </div>
+        <div class="worktype-help">정기 일정이 아닌 출동·추가 작업이면 꼭 바꿔 주세요.</div>
       </div>
 
       <!-- 3. 사진 -->
@@ -323,7 +374,7 @@
             <button type="button" class="clear-btn" onclick="clearAllPhotos(true)">전체 비우기</button>
           </div>
           <div id="thumbGrid" class="thumb-grid"></div>
-          <div class="thumb-tip">사진을 누르면 설명을 붙이거나 크게 볼 수 있습니다</div>
+          <div class="thumb-tip">사진을 누르면 크게 보고, 설명을 붙이거나 삭제할 수 있습니다</div>
         </div>
       </div>
 
@@ -362,6 +413,26 @@
         <button type="button" id="confirmNo" class="cap-btn">아니요</button>
         <button type="button" id="confirmYes" class="cap-btn primary">네</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ===== 사진 크게 보기 ===== -->
+  <div id="pvViewer" class="pv">
+    <div class="pv-top">
+      <span><span id="pvIndex"></span><span id="pvDone" class="pv-done"></span></span>
+      <button type="button" class="pv-close" onclick="closeViewer()">닫기</button>
+    </div>
+    <div class="pv-stage" id="pvStage">
+      <button type="button" id="pvReset" class="pv-reset" onclick="pvResetZoom(true)">원래 크기</button>
+      <div id="pvHint" class="pv-hint">두 번 톡톡 또는 두 손가락으로 확대 · 좌우로 밀어 넘기기</div>
+      <img id="pvImg" alt="">
+    </div>
+    <div id="pvCap" class="pv-cap"></div>
+    <div class="pv-nav">
+      <button type="button" id="pvPrev" onclick="stepViewer(-1)">‹ 이전</button>
+      <button type="button" id="pvCapBtn" class="act" onclick="captionFromViewer()">✏️ 설명</button>
+      <button type="button" id="pvDel" class="del" onclick="deleteFromViewer()">🗑 삭제</button>
+      <button type="button" id="pvNext" onclick="stepViewer(1)">다음 ›</button>
     </div>
   </div>
 
@@ -444,6 +515,7 @@
     // 업로드 상태 (실패 시 이어올리기용)
     let isUploading = false;
     let uploadSession = null;   // { signature, meta, doneIds: Set }
+    let workType = '정기작업';    // 정기작업 / 긴급출동 / 특별작업
 
     const notesInput = document.getElementById('notesInput');
 
@@ -703,7 +775,7 @@
     let draftTimer = null;
     function saveDraftSoon() {
       clearTimeout(draftTimer);
-      draftTimer = setTimeout(() => kvSet('draft', { site: selectedSite, notes: notesInput.value }), 400);
+      draftTimer = setTimeout(() => kvSet('draft', { site: selectedSite, notes: notesInput.value, workType }), 400);
     }
     // 특이사항 칸: 내용이 길어지면 칸이 따라 늘어나 전체가 보이도록
     function autoGrowNotes() {
@@ -745,12 +817,13 @@
         if (draft) {
           if (draft.site && !selectedSite && allSites.includes(draft.site)) selectSite(draft.site, false);
           if (draft.notes && !notesInput.value) { notesInput.value = draft.notes; autoGrowNotes(); }
+          if (draft.workType) selectWorkType(draft.workType, false);
         }
 
         let resumeMsg = '';
         if (session && restored.length) {
           uploadSession = { signature: session.signature, meta: session.meta, doneIds: new Set(session.doneIds || []) };
-          if (currentSignature() === session.signature) {
+          if (sameSubmission(session.signature)) {
             setSubmitButton('resume');
             resumeMsg = `\n업로드가 ${uploadSession.doneIds.size}/${photos.length}장에서 멈췄습니다. 주황색 버튼을 누르면 남은 사진만 이어서 올립니다.`;
           } else {
@@ -972,6 +1045,15 @@
       if (!document.getElementById('siteFieldWrap').contains(e.target)) siteListEl.style.display = 'none';
     });
 
+    function selectWorkType(type, save = true) {
+      workType = ['정기작업', '긴급출동', '특별작업'].includes(type) ? type : '정기작업';
+      document.querySelectorAll('#workTypeGroup .worktype-btn').forEach(b => {
+        b.classList.toggle('on', b.dataset.type === workType);
+      });
+      if (camOpen) updateCamSiteText();
+      if (save) saveDraftSoon();
+    }
+
     function selectSite(site, save = true) {
       selectedSite = site;
       siteInput.value = site;
@@ -1037,6 +1119,11 @@
     let camStarting = false;
     let camSessionIds = [];   // 이번 촬영에서 찍은 사진 id (방금 사진 삭제용)
 
+    function updateCamSiteText() {
+      const tag = workType !== '정기작업' ? `[${workType}] ` : '';
+      camSiteText.textContent = selectedSite ? `📍 ${tag}${selectedSite}` : (tag || '연속 촬영 모드');
+    }
+
     async function openCamera() {
       if (isUploading) return;
       closeWorkerList();
@@ -1044,7 +1131,7 @@
 
       camOpen = true;
       camSessionIds = [];
-      camSiteText.textContent = selectedSite ? `📍 ${selectedSite}` : '연속 촬영 모드';
+      updateCamSiteText();
       camOverlay.classList.add('open');
       document.body.style.overflow = 'hidden';
       updateCamUI();
@@ -1274,6 +1361,7 @@
       capModal.classList.remove('open');
       capPhotoId = null;
       capInput.blur();
+      if (pvOpen) showViewerPhoto();
     }
 
     function saveCaption() {
@@ -1295,6 +1383,194 @@
     }
 
     capInput.addEventListener('input', () => { capCount.textContent = capInput.value.length; });
+
+    // ==========================================
+    // 사진 크게 보기 (두 손가락 확대 / 두 번 톡톡 / 좌우로 밀어 넘기기)
+    // ==========================================
+    const pvViewer = document.getElementById('pvViewer');
+    const pvImg = document.getElementById('pvImg');
+    const pvStage = document.getElementById('pvStage');
+    const pvResetBtn = document.getElementById('pvReset');
+    let pvOpen = false;
+    let pvIndex = 0;
+    let pvHintTimer = null;
+
+    function openViewer(id) {
+      const idx = photos.findIndex(p => p.id === id);
+      if (idx < 0) return;
+      pvIndex = idx;
+      pvOpen = true;
+      pvViewer.classList.add('open');
+      // 휴대폰 '뒤로' 버튼을 누르면 앱을 나가지 않고 크게 보기만 닫히도록
+      try { history.pushState({ pv: 1 }, ''); } catch (e) {}
+      document.body.style.overflow = 'hidden';
+      showViewerPhoto();
+      const hint = document.getElementById('pvHint');
+      hint.classList.remove('hide');
+      clearTimeout(pvHintTimer);
+      pvHintTimer = setTimeout(() => hint.classList.add('hide'), 2500);
+    }
+
+    function closeViewer(fromBack) {
+      if (!pvOpen) return;
+      pvOpen = false;
+      if (!fromBack && history.state && history.state.pv) { try { history.back(); } catch (e) {} }
+      pvViewer.classList.remove('open');
+      pvImg.removeAttribute('src');
+      if (!camOpen) document.body.style.overflow = '';
+      renderPhotoPreviews();
+    }
+
+    function showViewerPhoto() {
+      if (!photos.length) { closeViewer(); return; }
+      pvIndex = Math.min(Math.max(0, pvIndex), photos.length - 1);
+      const p = photos[pvIndex];
+      pvResetZoom(false);
+      pvImg.src = p.url;
+      document.getElementById('pvIndex').textContent = `${pvIndex + 1} / ${photos.length}`;
+      const done = uploadSession && uploadSession.doneIds.has(p.id);
+      document.getElementById('pvDone').textContent = done ? '✓ 업로드됨' : '';
+      document.getElementById('pvCap').textContent = p.caption || '';
+      document.getElementById('pvCapBtn').textContent = p.caption ? '✏️ 설명 수정' : '✏️ 설명';
+      document.getElementById('pvPrev').disabled = pvIndex === 0;
+      document.getElementById('pvNext').disabled = pvIndex === photos.length - 1;
+      document.getElementById('pvDel').disabled = isUploading;
+    }
+
+    function stepViewer(d) {
+      const next = pvIndex + d;
+      if (next < 0 || next >= photos.length) return;
+      pvIndex = next;
+      showViewerPhoto();
+    }
+
+    function captionFromViewer() {
+      const p = photos[pvIndex];
+      if (p) openCaption(p.id);
+    }
+
+    function deleteFromViewer() {
+      const p = photos[pvIndex];
+      if (!p || isUploading) return;
+      if (!confirm('이 사진을 삭제할까요?')) return;
+      removePhoto(p.id);
+      if (!photos.length) { closeViewer(); return; }
+      showViewerPhoto();
+    }
+
+    const PV_MAX_ZOOM = 5;
+    let pvScale = 1, pvX = 0, pvY = 0;
+    const pvPointers = new Map();
+    let pvPinch = null;     // { dist, mid, scale, x, y }
+    let pvPan = null;       // { px, py, x, y, t }
+    let pvLastTap = { t: 0, x: 0, y: 0 };
+
+    function pvCenter() {
+      const r = pvStage.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    }
+    function pvClampPan() {
+      const c = pvCenter();
+      const w = pvImg.offsetWidth * pvScale, h = pvImg.offsetHeight * pvScale;
+      const maxX = Math.max(0, (w - c.w) / 2), maxY = Math.max(0, (h - c.h) / 2);
+      pvX = Math.min(maxX, Math.max(-maxX, pvX));
+      pvY = Math.min(maxY, Math.max(-maxY, pvY));
+    }
+    function pvApply(animate) {
+      if (pvScale <= 1.01) { pvScale = 1; pvX = 0; pvY = 0; }
+      pvClampPan();
+      pvImg.classList.toggle('animate', !!animate);
+      pvImg.style.transform = `translate(${pvX}px, ${pvY}px) scale(${pvScale})`;
+      pvResetBtn.classList.toggle('show', pvScale > 1);
+    }
+    function pvResetZoom(animate) { pvScale = 1; pvX = 0; pvY = 0; pvApply(animate); }
+    function pvZoomAt(newScale, px, py, base) {
+      const c = pvCenter();
+      const b = base || { scale: pvScale, x: pvX, y: pvY };
+      const s2 = Math.min(PV_MAX_ZOOM, Math.max(1, newScale));
+      const k = s2 / b.scale;
+      pvX = (px - c.x) - k * (px - c.x - b.x);
+      pvY = (py - c.y) - k * (py - c.y - b.y);
+      pvScale = s2;
+    }
+    const pvDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const pvMid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+    pvStage.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('#pvReset')) return;
+      try { pvStage.setPointerCapture(e.pointerId); } catch (err) {}
+      pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pvPointers.size === 2) {
+        const [a, b] = Array.from(pvPointers.values());
+        pvPinch = { dist: pvDist(a, b), mid: pvMid(a, b), scale: pvScale, x: pvX, y: pvY };
+        pvPan = null;
+      } else if (pvPointers.size === 1) {
+        pvPan = { px: e.clientX, py: e.clientY, x: pvX, y: pvY, t: Date.now() };
+      }
+    });
+    pvStage.addEventListener('pointermove', e => {
+      if (!pvPointers.has(e.pointerId)) return;
+      pvPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pvPointers.size >= 2 && pvPinch) {
+        const [a, b] = Array.from(pvPointers.values());
+        const m = pvMid(a, b);
+        pvZoomAt(pvPinch.scale * (pvDist(a, b) / pvPinch.dist), pvPinch.mid.x, pvPinch.mid.y, pvPinch);
+        pvX += m.x - pvPinch.mid.x;
+        pvY += m.y - pvPinch.mid.y;
+        pvApply(false);
+      } else if (pvPointers.size === 1 && pvPan && pvScale > 1) {
+        pvX = pvPan.x + (e.clientX - pvPan.px);
+        pvY = pvPan.y + (e.clientY - pvPan.py);
+        pvApply(false);
+      }
+    });
+    function pvEnd(e) {
+      if (!pvPointers.has(e.pointerId)) return;
+      const wasPinch = pvPointers.size >= 2;
+      pvPointers.delete(e.pointerId);
+      if (wasPinch) {
+        pvPinch = null;
+        if (pvPointers.size === 1) {
+          const [r] = Array.from(pvPointers.values());
+          pvPan = { px: r.x, py: r.y, x: pvX, y: pvY, t: 0 };
+        }
+        pvApply(true);
+        return;
+      }
+      if (!pvPan) return;
+      const dx = e.clientX - pvPan.px, dy = e.clientY - pvPan.py;
+      const quick = pvPan.t && (Date.now() - pvPan.t) < 300;
+      if (Math.hypot(dx, dy) < 10 && quick) {
+        const now = Date.now();
+        if (now - pvLastTap.t < 320 && Math.hypot(e.clientX - pvLastTap.x, e.clientY - pvLastTap.y) < 40) {
+          if (pvScale > 1) pvResetZoom(true);
+          else { pvZoomAt(2.5, e.clientX, e.clientY); pvApply(true); }
+          pvLastTap = { t: 0, x: 0, y: 0 };
+        } else {
+          pvLastTap = { t: now, x: e.clientX, y: e.clientY };
+        }
+      } else if (pvScale === 1 && Math.abs(dx) > 60 && Math.abs(dy) < 80) {
+        stepViewer(dx < 0 ? 1 : -1);
+      }
+      pvPan = null;
+    }
+    pvStage.addEventListener('pointerup', pvEnd);
+    pvStage.addEventListener('pointercancel', pvEnd);
+    pvStage.addEventListener('wheel', e => {
+      e.preventDefault();
+      pvZoomAt(pvScale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+      pvApply(false);
+    }, { passive: false });
+    window.addEventListener('resize', () => { if (pvOpen) pvResetZoom(false); });
+    window.addEventListener('popstate', () => {
+      if (pvOpen && capModal.classList.contains('open')) {
+        // 설명창이 떠 있으면 설명창만 닫고 크게 보기는 유지
+        closeCaption();
+        try { history.pushState({ pv: 1 }, ''); } catch (e) {}
+        return;
+      }
+      if (pvOpen) closeViewer(true);
+    });
 
     function updateCamUI() {
       camCountPill.textContent = `${photos.length}장 보관`;
@@ -1434,7 +1710,7 @@
           removePhoto(p.id);
           renderPhotoPreviews();
         };
-        wrap.onclick = () => openCaption(p.id);
+        wrap.onclick = () => openViewer(p.id);
         wrap.appendChild(img);
         wrap.appendChild(btn);
         if (p.caption) {
@@ -1569,8 +1845,30 @@
       }
     }
 
+    // 같은 제출 건인지 판단: 작업자·현장·사진이 같으면 같은 건 (특이사항만 고친 경우는 이어서 올리고, 끝날 때 최신 내용으로 바꿈)
     function currentSignature() {
-      return [selectedWorker, selectedSite, notesInput.value, photos.map(p => p.id).join(',')].join('|');
+      return ['v2', selectedWorker, selectedSite, photos.map(p => p.id).join(',')].join('|');
+    }
+    function sameSubmission(savedSignature) {
+      if (savedSignature === currentSignature()) return true;
+      // 이전 버전에서 저장된 업로드(특이사항 포함 형식)도 이어올리기 허용
+      const old = String(savedSignature || '').split('|');
+      return old.length === 4 && old[0] === selectedWorker && old[1] === selectedSite &&
+             old[3] === photos.map(p => p.id).join(',');
+    }
+
+    // 업로드가 끝나면 서버에 실제 저장 장수를 확인
+    async function verifyOnServer(meta, total) {
+      try {
+        return await api('finishSubmission', {
+          folderId: meta.folderId, siteName: meta.siteName, workerName: meta.workerName,
+          dateTimeTag: meta.dateTimeTag, expected: total, notes: notesInput.value, workType
+        });
+      } catch (err) {
+        // 서버가 아직 이전 버전이면 확인 없이 진행
+        if (/알 수 없는 요청/.test((err && err.message) || '')) return null;
+        throw err;
+      }
     }
 
     function setSubmitButton(mode) {
@@ -1607,14 +1905,19 @@
 
       try {
         // 같은 내용으로 다시 누른 경우 → 폴더/시트 기록을 새로 만들지 않고 이어서 업로드
-        if (!uploadSession || uploadSession.signature !== signature) {
+        if (!uploadSession || !sameSubmission(uploadSession.signature)) {
           statusText.textContent = `[${selectedWorker}] 이름으로 제출 중... 현장 폴더 생성 및 특이사항 기록`;
           barFill.style.width = '0%';
           const meta = await api('initSubmission', {
-            workerName: selectedWorker, siteName: selectedSite, photoCount: total, notes
+            workerName: selectedWorker, siteName: selectedSite, photoCount: total, notes, workType
           });
           uploadSession = { signature, meta, doneIds: new Set() };
           await saveSession();
+          // 작업구분을 시트에 바로 기록 (실패해도 업로드는 계속, 마지막 확인 때 다시 기록됨)
+          api('markWorkType', {
+            folderId: meta.folderId, siteName: meta.siteName, workerName: meta.workerName,
+            dateTimeTag: meta.dateTimeTag, workType
+          }, 30000).catch(() => {});
         }
 
         const session = uploadSession;
@@ -1661,8 +1964,19 @@
 
         if (firstError) throw firstError;
 
+        // 드라이브에 실제로 다 저장됐는지 서버에서 세어 보기
+        statusText.textContent = '저장된 사진 수 확인 중...';
+        const check = await verifyOnServer(meta, total);
+        if (check && check.missing && check.missing.length) {
+          // 빠진 번호의 사진은 '안 올라간 것'으로 되돌려서 다시 누르면 그것만 올라가게 함
+          const missingSeqs = new Set(check.missing.map(Number));
+          photos.forEach((p, i) => { if (missingSeqs.has(i + 1)) doneIds.delete(p.id); });
+          await saveSession();
+          throw new Error(`서버 확인 결과 ${check.missing.length}장이 드라이브에 저장되지 않았습니다`);
+        }
+
         await clearStoredDraft();   // 업로드 완료 → 휴대폰 임시저장 비우기
-        showDone(meta, total);
+        showDone(meta, total, check);
 
       } catch (err) {
         const doneCount = uploadSession ? uploadSession.doneIds.size : 0;
@@ -1679,13 +1993,14 @@
       }
     }
 
-    function showDone(meta, total) {
+    function showDone(meta, total, check) {
       document.getElementById('formArea').style.display = 'none';
       document.getElementById('doneBox').style.display = 'block';
 
       const box = document.getElementById('doneSummary');
       box.innerHTML = '';
-      [['현장명', meta.siteName], ['작업자', meta.workerName], ['저장된 사진', `총 ${total}장`]].forEach(([k, v]) => {
+      const savedText = check ? `총 ${check.saved}장 (드라이브 저장 확인 완료)` : `총 ${total}장`;
+      [['현장명', meta.siteName], ['작업 구분', workType], ['작업자', meta.workerName], ['저장된 사진', savedText]].forEach(([k, v]) => {
         const line = document.createElement('div');
         const strong = document.createElement('strong');
         strong.textContent = k + ': ';
@@ -1709,6 +2024,7 @@
       siteListEl.style.display = 'none';
       notesInput.value = '';
       autoGrowNotes();
+      selectWorkType('정기작업', false);
       clearStoredDraft();
       document.getElementById('restoreBanner').style.display = 'none';
       document.getElementById('progressWrap').style.display = 'none';
