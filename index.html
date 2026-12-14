@@ -39,6 +39,9 @@
     .item.disabled { opacity: 0.55; }
     .badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; background: #e2e8f0; color: #475569; font-size: 11px; font-weight: 700; vertical-align: middle; }
 
+    .section { font-size: 13px; font-weight: 700; color: #0B5D54; margin: 10px 4px 0; letter-spacing: 0.3px; }
+    .section:first-child { margin-top: 0; }
+    .who { margin-top: 10px; display: inline-block; background: rgba(255,255,255,0.16); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
     .footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 18px; line-height: 1.6; }
   </style>
 </head>
@@ -48,6 +51,7 @@
       <div class="brand">ECOSHIELD · CLEAR ZONE</div>
       <h1>현장 업무 앱</h1>
       <p>사용할 업무를 선택하세요.</p>
+      <div id="who" class="who" style="display:none"></div>
     </div>
 
     <div id="menu" class="menu"></div>
@@ -62,12 +66,18 @@
     // ==========================================
     // ★ 메뉴 목록 — 앱이 준비되면 ready 를 true 로 바꾸면 됩니다
     // ==========================================
+    // 구글 앱 주소 (Apps Script 웹앱). 통합 버전이 준비되면 href 를 'hl-gonjiam/' 처럼 바꾸면 됩니다.
+    const GAS = 'https://script.google.com/macros/s/';
     const MENU = [
-      { icon: '📸', title: '현장 사진 업로드',        desc: '연속 촬영 후 특이사항과 함께 한 번에 업로드', href: 'photo/',        ready: true  },
-      { icon: '🏭', title: 'HL곤지암 물류센터 점검',   desc: 'CLEAR ZONE 현장 점검 기록',                   href: 'hl-gonjiam/',   ready: false },
-      { icon: '🚚', title: '신세계 평택 물류센터',     desc: '물류센터 현장 점검 기록',                     href: 'sf-pyeongtaek/', ready: false },
-      { icon: '📦', title: '신세계 용인 물류센터',     desc: '물류센터 현장 점검 기록',                     href: 'sf-yongin/',    ready: false },
-      { icon: '🗂️', title: '작업 기록 보기',           desc: '제출된 사진·특이사항 열람 (지정된 사람만)',   href: 'view/',         ready: true, viewOnly: true }
+      { section: '매일 쓰는 앱' },
+      { icon: '📋', title: '내일 작업 확인 (작업 브리핑)', desc: '전날 오후 5시부터 현장 주의사항 확인',  href: GAS + 'AKfycbzhLWycha_rKaL0ZBBv517uJOV7LbbGQf1gCA9O8OaO0Jz0NRW31sKjSjV1IBjDOMD1qQ/exec', ready: true },
+      { icon: '📸', title: '현장 사진 업로드',        desc: '연속 촬영 후 특이사항과 함께 한 번에 업로드',     href: 'photo/', ready: true },
+      { section: '물류센터 점검' },
+      { icon: '🏭', title: 'HL곤지암 물류센터 점검',   desc: '포충기·구서트랩·층별 상태 기록',                 href: GAS + 'AKfycbyXPRgcnxecYfzZywDRDtbKhBOOo7WQ46CIGu9NwzuUD0V9fFGLYZJDiDLWMKgxcOJM/exec', ready: true },
+      { icon: '🚚', title: '신세계 평택 물류센터 점검', desc: 'CLEAR ZONE 현장 점검 기록',                        href: GAS + 'AKfycbw5Rt-_vliCXGFnxj_9dqz5fd4LcXnCgwU7_4tXV62_-5Chow1yuHKXcCOB_krrLtXu/exec', ready: true },
+      { icon: '📦', title: '신세계 용인 물류센터 점검', desc: 'CLEAR ZONE 현장 점검 기록',                        href: GAS + 'AKfycbylAoW2Fj0AqztJxN2nNhI02DMKxwJD5NFHA48h4mDEt2cb83K9hNJltB8gLwozO3DP/exec', ready: true },
+      { section: '관리', viewOnly: true },
+      { icon: '🗂️', title: '작업 기록 보기',           desc: '제출된 사진·특이사항 열람 (지정된 사람만)',      href: 'view/', ready: true, viewOnly: true }
     ];
 
     // 공유 링크(https://app.esipm.com/#code=접속코드)로 들어오면 코드를 저장해 두고
@@ -87,7 +97,20 @@
     try { hasViewCode = !!localStorage.getItem('fieldViewCode'); } catch (e) {}
 
     const menuEl = document.getElementById('menu');
+    // 사진 앱에서 고정한 작업자 코드를 첫 화면에도 표시
+    try {
+      const w = localStorage.getItem('lockedWorker');
+      if (w) { const who = document.getElementById('who'); who.textContent = '👷 ' + w; who.style.display = 'inline-block'; }
+    } catch (e) {}
+
     MENU.filter(m => !m.viewOnly || hasViewCode).forEach(m => {
+      if (m.section) {
+        const sec = document.createElement('div');
+        sec.className = 'section';
+        sec.textContent = m.section;
+        menuEl.appendChild(sec);
+        return;
+      }
       const el = document.createElement(m.ready ? 'a' : 'div');
       el.className = 'item' + (m.ready ? '' : ' disabled');
       if (m.ready) el.href = m.href;
